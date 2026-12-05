@@ -21,3 +21,7 @@ Le projet inclut le paquet d'éditeur [MCP for Unity](https://github.com/CoplayD
 
 - Synthèse vocale : [Piper](https://github.com/rhasspy/piper) (MIT), qui utilise [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL v3), téléchargés au premier lancement.
 - Voix `fr_FR-siwis-medium` ([piper-voices](https://huggingface.co/rhasspy/piper-voices)), entraînée sur le corpus [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC-BY 4.0). Son fichier de réglages est livré dans `Assets/StreamingAssets/piper/`, sans les cinq diphtongues anglaises que Piper 2023 refuse.
+
+## Licence
+
+Le code du projet est sous [licence MIT](LICENSE). Les outils tiers livrés ou téléchargés (llama.cpp dans `Assets/StreamingAssets/llama/`, Piper, eSpeak NG, la voix et le modèle Gemma) gardent leur propre licence.
