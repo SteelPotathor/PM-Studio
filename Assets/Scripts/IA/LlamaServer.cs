@@ -91,6 +91,8 @@ namespace PMStudio.IA
                 yield break;
             }
 
+            StopOrphanServers();
+
             Status = "Vérification des fichiers de l'IA...";
             yield return installer.EnsureInstalled(useCuda);
             if (!installer.IsModelInstalled)
@@ -144,6 +146,41 @@ namespace PMStudio.IA
 
                 var props = JsonUtility.FromJson<ServerProps>(request.downloadHandler.text);
                 SupportsAudio = props?.modalities != null && props.modalities.audio;
+            }
+        }
+
+        // Un serveur laissé par un plantage d'Unity garde la mémoire graphique et le port :
+        // le nouveau serveur ne pourrait pas démarrer, et /health répondrait à sa place.
+        // Seuls les serveurs lancés depuis les dossiers du jeu sont arrêtés.
+        void StopOrphanServers()
+        {
+            if (_process != null) return;
+
+            string streamingAssets = Path.GetFullPath(Application.streamingAssetsPath);
+            string dataFolder = Path.GetFullPath(Application.persistentDataPath);
+
+            foreach (Process process in Process.GetProcessesByName("llama-server"))
+            {
+                using (process)
+                {
+                    try
+                    {
+                        string path = process.MainModule?.FileName;
+                        if (path == null) continue;
+
+                        bool isOurs = path.StartsWith(streamingAssets, StringComparison.OrdinalIgnoreCase)
+                                   || path.StartsWith(dataFolder, StringComparison.OrdinalIgnoreCase);
+                        if (!isOurs) continue;
+
+                        process.Kill();
+                        process.WaitForExit(ProcessExitTimeoutMilliseconds);
+                        Debug.LogWarning($"[IA] Ancien llama-server arrêté (PID {process.Id}), sans doute laissé par un plantage.");
+                    }
+                    catch (Exception e) when (e is InvalidOperationException || e is Win32Exception || e is NotSupportedException)
+                    {
+                        // Processus déjà terminé ou inaccessible : il n'est pas à nous.
+                    }
+                }
             }
         }
 
