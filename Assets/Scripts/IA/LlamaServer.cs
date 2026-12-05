@@ -124,8 +124,8 @@ namespace PMStudio.IA
             yield return WarmUp();
 
             IsReady = true;
-            Status = $"Prêt ({Backend}{(SupportsAudio ? ", vocal" : "")})";
-            Debug.Log($"[IA] Modèle chargé et chauffé sur {Backend}, prêt à discuter. Audio : {SupportsAudio}.");
+            Status = $"Prêt : {installer.ModelName} ({Backend}{(SupportsAudio ? ", vocal" : "")})";
+            Debug.Log($"[IA] {installer.ModelName} chargé et chauffé sur {Backend}, prêt à discuter. Audio : {SupportsAudio}.");
         }
 
         // Le serveur annonce ce que le modèle chargé sait traiter : le vocal s'active seul
@@ -190,8 +190,8 @@ namespace PMStudio.IA
                 WorkingDirectory = Path.GetDirectoryName(exe)
             });
 
-            Status = $"Chargement du modèle ({backend})...";
-            Debug.Log($"[IA] llama-server {backend} lancé (PID {_process.Id}). Log : {logFile}");
+            Status = $"Chargement de {installer.ModelName} ({backend})...";
+            Debug.Log($"[IA] llama-server {backend} lancé avec {installer.ModelName} (PID {_process.Id}). Log : {logFile}");
             return null;
         }
 
@@ -231,7 +231,7 @@ namespace PMStudio.IA
         {
             for (int i = 0; i < warmupPrompts.Length; i++)
             {
-                Status = $"Chauffe du modèle ({i + 1}/{warmupPrompts.Length})...";
+                Status = $"Chauffe de {installer.ModelName} ({i + 1}/{warmupPrompts.Length})...";
 
                 var body = new ChatRequest
                 {

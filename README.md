@@ -11,5 +11,3 @@ Projet étudiant Unity : un chat avec une IA qui tourne en local sur le PC du jo
 2. Ouvrir la scène `Assets/Scenes/Main.unity` et lancer Play.
 
 Au premier lancement, le jeu télécharge le modèle d'IA (3,3 Go) et, sur carte NVIDIA, l'accélération CUDA (0,8 Go). Ensuite, il fonctionne sans Internet.
-
-Détails techniques : [TECHNIQUE.md](TECHNIQUE.md).

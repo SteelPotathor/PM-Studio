@@ -21,12 +21,23 @@ namespace PMStudio.IA
         const long DiskSpaceMarginBytes = 200L * 1024 * 1024;
         static readonly string[] VisualCppRuntimeFiles = { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };
 
+        // Fichier propre à ce PC (UserSettings n'est pas versionné) : permet de tester un autre modèle
+        // dans l'éditeur sans modifier la scène, donc sans risquer de le publier.
+        const string LocalTestModelFile = "UserSettings/IA-modele-local.json";
+
         [Serializable]
         class RemoteFile
         {
             public string url;
             public string sha256;
             public long sizeBytes;
+        }
+
+        [Serializable]
+        class LocalTestModel
+        {
+            public string modelFileName;
+            public string projectorFileName;
         }
 
         [Header("Modèle")]
@@ -70,14 +81,15 @@ namespace PMStudio.IA
         public string Status { get; private set; } = "";
         public string LastError { get; private set; }
 
-        public string ModelPath => Path.Combine(_dataFolder, ModelsFolderName, modelFileName);
+        public string ModelName => Path.GetFileNameWithoutExtension(_modelFileName);
+        public string ModelPath => Path.Combine(_dataFolder, ModelsFolderName, _modelFileName);
         public string CudaServerExe => Path.Combine(CudaFolder, "llama-server.exe");
         public bool IsModelInstalled => File.Exists(ModelPath);
-        public string ProjectorPath => Path.Combine(_dataFolder, ModelsFolderName, projectorFileName);
+        public string ProjectorPath => Path.Combine(_dataFolder, ModelsFolderName, _projectorFileName);
         public bool IsProjectorInstalled => HasProjector && File.Exists(ProjectorPath);
         public bool IsCudaInstalled => File.Exists(CudaMarkerPath) && File.ReadAllText(CudaMarkerPath) == cudaVersion;
 
-        bool HasProjector => !string.IsNullOrEmpty(projectorFileName);
+        bool HasProjector => !string.IsNullOrEmpty(_projectorFileName);
         string CudaFolder => Path.Combine(_dataFolder, CudaFolderName);
         string CudaMarkerPath => Path.Combine(CudaFolder, CudaInstalledMarker);
 
@@ -85,12 +97,32 @@ namespace PMStudio.IA
         string _dataFolder;
         string _streamingAssetsFolder;
 
+        string _modelFileName;
+        string _projectorFileName;
+        bool _usesLocalTestModel;
+
         UnityWebRequest _activeRequest;
 
         void Awake()
         {
             _dataFolder = Application.persistentDataPath;
             _streamingAssetsFolder = Application.streamingAssetsPath;
+            _modelFileName = modelFileName;
+            _projectorFileName = projectorFileName;
+            ApplyLocalTestModel();
+        }
+
+        void ApplyLocalTestModel()
+        {
+            if (!Application.isEditor || !File.Exists(LocalTestModelFile)) return;
+
+            var testModel = JsonUtility.FromJson<LocalTestModel>(File.ReadAllText(LocalTestModelFile));
+            if (string.IsNullOrEmpty(testModel?.modelFileName)) return;
+
+            _modelFileName = testModel.modelFileName;
+            _projectorFileName = testModel.projectorFileName ?? "";
+            _usesLocalTestModel = true;
+            Debug.Log($"[IA] Modèle de test local ({LocalTestModelFile}) : {_modelFileName}");
         }
 
         // Sans cela, un téléchargement continuerait d'écrire sur le disque après la sortie du Play Mode.
@@ -111,6 +143,15 @@ namespace PMStudio.IA
             IsBusy = true;
             LastError = null;
 
+            // Les liens de téléchargement décrivent le modèle de la scène, pas le modèle de test :
+            // celui-ci doit déjà être sur le disque.
+            if (_usesLocalTestModel && !IsModelInstalled)
+            {
+                LastError = $"Modèle de test introuvable : {ModelPath}";
+                IsBusy = false;
+                yield break;
+            }
+
             if (!IsModelInstalled)
             {
                 string error = null;
@@ -123,7 +164,7 @@ namespace PMStudio.IA
                 }
             }
 
-            if (HasProjector && !IsProjectorInstalled)
+            if (HasProjector && !IsProjectorInstalled && !_usesLocalTestModel)
             {
                 string error = null;
                 yield return Download(projector, ProjectorPath, "Téléchargement du module vocal", result => error = result);
