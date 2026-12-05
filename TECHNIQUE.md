@@ -8,7 +8,7 @@ Dernière mise à jour : 5 décembre 2026.
 |---|---|
 | Moteur | Unity 6.3 LTS (6000.3.27f2) |
 | Plateforme | Windows 10/11 64 bits uniquement |
-| IA | Gemma 4 E2B-it (texte seul), exécutée en local par llama.cpp |
+| IA | Gemma 4 E2B-it (texte et vocal), exécutée en local par llama.cpp |
 | Accélération | CUDA sur carte NVIDIA, sinon Vulkan (NVIDIA, AMD, Intel) |
 | Connexion Internet | Au premier lancement seulement, pour télécharger le modèle |
 
@@ -19,22 +19,25 @@ Valeurs estimées à partir de la taille des fichiers, à confirmer sur d'autres
 | | Minimum | Recommandé |
 |---|---|---|
 | Système | Windows 10 64 bits | Windows 11 64 bits |
-| Carte graphique | Compatible Vulkan, 4 Go de mémoire vidéo | NVIDIA GTX 1060 / RTX, 6 Go ou plus |
+| Carte graphique | Compatible Vulkan, 6 Go de mémoire vidéo | NVIDIA GTX 1060 / RTX, 8 Go ou plus |
 | Mémoire vive | 8 Go | 16 Go |
-| Espace disque | ~4 Go (AMD / Intel) | ~5 Go (NVIDIA, avec CUDA) |
+| Espace disque | ~5 Go (AMD / Intel) | ~6 Go (NVIDIA, avec CUDA) |
+| Micro | Optionnel, pour le vocal | |
 
 Le joueur n'a rien à installer à part un pilote graphique à jour.
 
 ## Premier lancement chez le joueur
 
 1. Le joueur décompresse le jeu et le lance.
-2. La fenêtre de chat affiche la progression : `Téléchargement du modèle d'IA : 1,20 / 3,35 Go (36 %)`.
+2. La fenêtre de chat affiche la progression : `Téléchargement du modèle d'IA : 1,20 / 3,35 Go (36 %)`, puis celle du module vocal (0,99 Go).
 3. Sur une carte NVIDIA, le jeu télécharge ensuite l'accélération CUDA (environ 0,77 Go à télécharger, 1,4 Go une fois installée).
 4. Le modèle se charge, chauffe, et le chat devient utilisable.
 
 Les lancements suivants ne téléchargent plus rien et fonctionnent sans Internet.
 
 **Si la connexion coupe :** un bouton **Réessayer** apparaît. Le téléchargement reprend là où il s'était arrêté, au lancement suivant aussi.
+
+**Si le module vocal ne s'installe pas**, le chat fonctionne en texte seul et le module sera retéléchargé au lancement suivant.
 
 **Si CUDA échoue** (téléchargement, installation ou démarrage), le jeu utilise Vulkan sans rien demander au joueur, et réessaiera CUDA au lancement suivant.
 
@@ -45,6 +48,7 @@ Tous sont vérifiés par leur empreinte SHA-256. Un fichier corrompu est supprim
 | Fichier | Source | Taille |
 |---|---|---|
 | Modèle `gemma-4-E2B_q4_0-it.gguf` | Hugging Face, dépôt officiel `google/gemma-4-E2B-it-qat-q4_0-gguf`, figé sur la révision `675cff4` | 3,35 Go |
+| Module multimodal `gemma-4-E2B-it-mmproj.gguf` (écoute et vision) | Même dépôt, même révision | 0,99 Go |
 | llama.cpp CUDA 12.4 | GitHub, release officielle `ggml-org/llama.cpp` b12995 | 0,38 Go (zip) |
 | Bibliothèques CUDA 12.4 | Même release (`cudart-llama-bin-win-cuda-12.4-x64.zip`) | 0,39 Go (zip) |
 
@@ -52,7 +56,7 @@ Les liens sont figés sur une version précise : le fichier téléchargé ne peu
 
 **Emplacement sur le PC du joueur :** `%USERPROFILE%\AppData\LocalLow\PM Studio\Jeu\`
 
-- `Models\` : le modèle ;
+- `Models\` : le modèle et son module multimodal ;
 - `llama-cuda\` : la version CUDA de llama.cpp, avec le fichier `installation-terminee.txt` écrit à la fin de l'installation ;
 - `Telechargements\` : fichiers temporaires pendant l'installation de CUDA.
 
@@ -107,18 +111,29 @@ CUDA 12.4 a été préféré à CUDA 13 parce qu'il accepte les anciennes cartes
 
 Sans aucune carte utilisable, la version Vulkan devrait se replier sur le processeur, beaucoup plus lentement. Ce cas n'a pas encore été testé.
 
+## Vocal
+
+Le joueur **maintient le bouton « Parler »** pendant qu'il parle (30 s au maximum) ; le message part au relâchement. Un appui de moins de 0,3 s est ignoré.
+
+- L'enregistrement (micro par défaut de Windows, 16 kHz) est converti en WAV et envoyé tel quel à l'IA (`input_audio`). **Gemma écoute directement**, il n'y a pas de transcription : le chat affiche « [Message vocal, 3,2 s] » à la place du texte.
+- L'écoute vient du module multimodal (`--mmproj`), qui apporte aussi la vision (pas encore utilisée).
+- **Le bouton n'apparaît que si le modèle chargé sait écouter.** Le jeu le demande au serveur (`/props`) au démarrage : un futur modèle texte seul désactivera le vocal tout seul, sans erreur.
+- Les messages vocaux restent dans l'historique de la conversation et occupent le contexte (4096 tokens) plus vite que du texte. Le bouton **Reset** vide la conversation.
+- Windows doit autoriser l'accès au micro pour les applications de bureau (Paramètres > Confidentialité > Microphone).
+
 ## Code
 
 | Fichier | Rôle |
 |---|---|
-| `Assets/Scripts/IA/ModelInstaller.cs` | Télécharge, reprend, vérifie et installe le modèle et CUDA |
+| `Assets/Scripts/IA/ModelInstaller.cs` | Télécharge, reprend, vérifie et installe le modèle, son module multimodal et CUDA |
+| `Assets/Scripts/IA/VoiceRecorder.cs` | Enregistre le micro et produit un fichier WAV |
 | `Assets/Scripts/IA/LlamaServer.cs` | Lance et arrête `llama-server`, choisit CUDA ou Vulkan, fait la chauffe, permet de réessayer |
 | `Assets/Scripts/IA/ChatClient.cs` | Garde l'historique de la conversation, envoie les messages, lit le streaming |
-| `Assets/Scripts/IA/ChatApi.cs` | Format JSON de l'API (requêtes et réponses) |
-| `Assets/Scripts/IA/ChatWindow.cs` | Fenêtre de chat (IMGUI), progression et bouton Réessayer |
+| `Assets/Scripts/IA/ChatApi.cs` | Format JSON de l'API : requêtes (texte ou audio, écrites à la main) et réponses |
+| `Assets/Scripts/IA/ChatWindow.cs` | Fenêtre de chat (IMGUI), bouton Parler, progression et bouton Réessayer |
 | `Assets/Scripts/Editor/IASceneSetup.cs` | Menu **PM Studio > Installer le chat IA dans la scène**, qui peut être relancé pour compléter une scène existante |
 
-Les quatre composants sont sur l'objet `IA` de la scène `Assets/Scenes/Main.unity`.
+Les cinq composants sont sur l'objet `IA` de la scène `Assets/Scenes/Main.unity`.
 
 ### Réglages dans l'Inspector
 
@@ -140,6 +155,7 @@ Les quatre composants sont sur l'objet `IA` de la scène `Assets/Scenes/Main.uni
 | Réglage | Rôle |
 |---|---|
 | Model File Name, Model (url, sha256, taille) | Le modèle à télécharger |
+| Projector File Name, Projector | Le module multimodal. Vide = pas de vocal |
 | Cuda Version | Texte comparé à `installation-terminee.txt`. Le changer force la réinstallation de CUDA |
 | Cuda Llama Zip, Cuda Runtime Zip | Les deux archives CUDA à télécharger |
 | Visual Cpp Runtime Folder | Dossier d'où copier les DLL Visual C++ vers la version CUDA |

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,11 +9,13 @@ namespace PMStudio.IA
         const int WindowId = 0;
         const string Title = "Chat avec l'IA";
         const string AssistantName = "IA";
+        const string PlayerName = "Moi";
         const string InputControlName = "input";
 
         [SerializeField] LlamaServer server;
         [SerializeField] ChatClient client;
         [SerializeField] ModelInstaller installer;
+        [SerializeField] VoiceRecorder recorder;
 
         readonly List<ChatLine> _lines = new List<ChatLine>();
         Rect _windowRect = new Rect(20, 20, 460, 520);
@@ -67,7 +70,10 @@ namespace PMStudio.IA
             GUI.enabled = canSend;
             bool sendClicked = GUILayout.Button("Envoyer", GUILayout.Width(80));
             if ((sendClicked || enterPressed) && canSend && !string.IsNullOrWhiteSpace(_input))
-                SendUserMessage();
+                SendTextMessage();
+
+            if (server && server.SupportsAudio && recorder && recorder.IsMicrophoneAvailable)
+                DrawPushToTalkButton(canSend);
 
             if (GUILayout.Button("Reset", GUILayout.Width(60)))
                 ClearConversation();
@@ -76,33 +82,83 @@ namespace PMStudio.IA
             GUILayout.EndHorizontal();
         }
 
+        // Bouton maison : un bouton IMGUI ne signale que le clic, pas l'appui puis le relâchement.
+        void DrawPushToTalkButton(bool canSend)
+        {
+            var label = new GUIContent(recorder.IsRecording
+                ? $"● {recorder.RecordedSeconds:0.0} / {recorder.MaxSeconds} s"
+                : "Parler (maintenir)");
+            Rect rect = GUILayoutUtility.GetRect(label, GUI.skin.button, GUILayout.Width(130));
+            int controlId = GUIUtility.GetControlID(FocusType.Passive);
+            Event e = Event.current;
+
+            switch (e.GetTypeForControl(controlId))
+            {
+                case EventType.MouseDown:
+                    if (canSend && rect.Contains(e.mousePosition) && recorder.TryStartRecording())
+                    {
+                        GUIUtility.hotControl = controlId;
+                        e.Use();
+                    }
+                    break;
+
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl == controlId)
+                    {
+                        GUIUtility.hotControl = 0;
+                        e.Use();
+                        SendVoiceMessage();
+                    }
+                    break;
+
+                case EventType.Repaint:
+                    GUI.skin.button.Draw(rect, label, controlId, recorder.IsRecording);
+                    break;
+            }
+        }
+
         static bool IsEnterKeyDown()
         {
             Event e = Event.current;
             return e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
         }
 
-        void SendUserMessage()
+        void SendTextMessage()
         {
             string text = _input.Trim();
+            if (TrySendAndShow(text, (onToken, onDone) => client.TrySend(text, onToken, onDone)))
+                _input = "";
+        }
+
+        void SendVoiceMessage()
+        {
+            // Un enregistrement trop court (clic accidentel) est ignoré.
+            if (!recorder.TryStopRecording(out byte[] wav, out float seconds)) return;
+
+            TrySendAndShow($"<i>[Message vocal, {seconds:0.0} s]</i>",
+                (onToken, onDone) => client.TrySendVoice(wav, onToken, onDone));
+        }
+
+        bool TrySendAndShow(string playerText, Func<Action<string>, Action<string>, bool> trySend)
+        {
             var reply = new ChatLine(AssistantName);
 
-            bool sent = client.TrySend(text,
-                onToken: token =>
+            bool sent = trySend(
+                token =>
                 {
                     reply.Text += token;
                     ScrollToBottom();
                 },
-                onDone: error =>
+                error =>
                 {
                     if (error != null) reply.Text += $"\n<color=red>[Erreur : {error}]</color>";
                 });
-            if (!sent) return;
+            if (!sent) return false;
 
-            _input = "";
-            _lines.Add(new ChatLine("Moi", text));
+            _lines.Add(new ChatLine(PlayerName, playerText));
             _lines.Add(reply);
             ScrollToBottom();
+            return true;
         }
 
         void ClearConversation()

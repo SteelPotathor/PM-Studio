@@ -57,6 +57,7 @@ namespace PMStudio.IA
         public bool HasFailed { get; private set; }
         public string Status { get; private set; } = "Arrêté";
         public string Backend { get; private set; }
+        public bool SupportsAudio { get; private set; }
         public string ChatCompletionsUrl => BaseUrl + "/v1/chat/completions";
 
         string BaseUrl => $"http://127.0.0.1:{port}";
@@ -81,6 +82,7 @@ namespace PMStudio.IA
         {
             HasFailed = false;
             Backend = null;
+            SupportsAudio = false;
             bool useCuda = allowCuda && IsNvidiaDriverInstalled();
 
             if (installer == null)
@@ -118,11 +120,31 @@ namespace PMStudio.IA
                 }
             }
 
+            yield return ReadCapabilities();
             yield return WarmUp();
 
             IsReady = true;
-            Status = $"Prêt ({Backend})";
-            Debug.Log($"[IA] Modèle chargé et chauffé sur {Backend}, prêt à discuter.");
+            Status = $"Prêt ({Backend}{(SupportsAudio ? ", vocal" : "")})";
+            Debug.Log($"[IA] Modèle chargé et chauffé sur {Backend}, prêt à discuter. Audio : {SupportsAudio}.");
+        }
+
+        // Le serveur annonce ce que le modèle chargé sait traiter : le vocal s'active seul
+        // avec un modèle qui écoute, et disparaît avec un modèle texte seul.
+        IEnumerator ReadCapabilities()
+        {
+            using (var request = UnityWebRequest.Get(BaseUrl + "/props"))
+            {
+                request.timeout = HealthRequestTimeoutSeconds;
+                yield return request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    Debug.LogWarning($"[IA] Capacités du modèle illisibles ({request.error}), vocal désactivé.");
+                    yield break;
+                }
+
+                var props = JsonUtility.FromJson<ServerProps>(request.downloadHandler.text);
+                SupportsAudio = props?.modalities != null && props.modalities.audio;
+            }
         }
 
         // nvcuda.dll est installé par le pilote NVIDIA et la build CUDA ne fonctionne pas sans lui :
@@ -152,11 +174,12 @@ namespace PMStudio.IA
 
             string logFile = Path.Combine(Application.persistentDataPath, $"llama-server-{backend.ToLowerInvariant()}.log");
 
-            // Sans --mmproj, seule la partie texte du modèle est chargée.
+            // Le module multimodal (--mmproj) apporte l'écoute et la vision ; sans lui, le modèle ne lit que du texte.
             // Sans --reasoning, le serveur garde le comportement par défaut du modèle.
+            string projectorArg = installer.IsProjectorInstalled ? $"--mmproj \"{installer.ProjectorPath}\"" : "";
             string reasoningArg = allowReasoning ? "" : "--reasoning off";
             string args =
-                $"-m \"{model}\" --host 127.0.0.1 --port {port} " +
+                $"-m \"{model}\" {projectorArg} --host 127.0.0.1 --port {port} " +
                 $"-c {contextSize} -ngl {gpuLayers} {reasoningArg} {extraArgs} --no-webui " +
                 $"--log-file \"{logFile}\"";
 
@@ -212,9 +235,9 @@ namespace PMStudio.IA
 
                 var body = new ChatRequest
                 {
-                    messages = new[] { new ChatMessage("user", warmupPrompts[i]) },
-                    stream = false,
-                    max_tokens = warmupMaxTokens
+                    Messages = new[] { ChatMessage.FromText("user", warmupPrompts[i]) },
+                    Stream = false,
+                    MaxTokens = warmupMaxTokens
                 };
 
                 using (var request = ChatApi.CreatePost(ChatCompletionsUrl, body, new DownloadHandlerBuffer()))

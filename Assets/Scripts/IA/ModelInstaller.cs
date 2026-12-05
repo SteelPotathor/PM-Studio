@@ -38,6 +38,16 @@ namespace PMStudio.IA
             sizeBytes = 3349516256
         };
 
+        [Header("Module multimodal : écoute et vision (optionnel)")]
+        [Tooltip("Laisser vide pour un modèle sans module multimodal : le vocal sera alors désactivé.")]
+        [SerializeField] string projectorFileName = "gemma-4-E2B-it-mmproj.gguf";
+        [SerializeField] RemoteFile projector = new RemoteFile
+        {
+            url = "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B-it-mmproj.gguf",
+            sha256 = "021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14",
+            sizeBytes = 986833664
+        };
+
         [Header("Accélération CUDA (cartes NVIDIA)")]
         [Tooltip("Changer cette valeur force la réinstallation de CUDA chez les joueurs.")]
         [SerializeField] string cudaVersion = "llama.cpp b12995, CUDA 12.4";
@@ -63,8 +73,11 @@ namespace PMStudio.IA
         public string ModelPath => Path.Combine(_dataFolder, ModelsFolderName, modelFileName);
         public string CudaServerExe => Path.Combine(CudaFolder, "llama-server.exe");
         public bool IsModelInstalled => File.Exists(ModelPath);
+        public string ProjectorPath => Path.Combine(_dataFolder, ModelsFolderName, projectorFileName);
+        public bool IsProjectorInstalled => HasProjector && File.Exists(ProjectorPath);
         public bool IsCudaInstalled => File.Exists(CudaMarkerPath) && File.ReadAllText(CudaMarkerPath) == cudaVersion;
 
+        bool HasProjector => !string.IsNullOrEmpty(projectorFileName);
         string CudaFolder => Path.Combine(_dataFolder, CudaFolderName);
         string CudaMarkerPath => Path.Combine(CudaFolder, CudaInstalledMarker);
 
@@ -89,8 +102,9 @@ namespace PMStudio.IA
         }
 
         /// <summary>
-        /// Installe le modèle s'il manque, et CUDA si demandé. Un échec de CUDA n'est pas bloquant :
-        /// le serveur se rabat alors sur Vulkan. Consulter IsModelInstalled et IsCudaInstalled ensuite.
+        /// Installe le modèle s'il manque, son module multimodal s'il en a un, et CUDA si demandé.
+        /// Seul le modèle est indispensable : sans module, le chat reste en texte seul ; sans CUDA,
+        /// le serveur se rabat sur Vulkan. Consulter les propriétés Is...Installed ensuite.
         /// </summary>
         public IEnumerator EnsureInstalled(bool withCuda)
         {
@@ -107,6 +121,13 @@ namespace PMStudio.IA
                     IsBusy = false;
                     yield break;
                 }
+            }
+
+            if (HasProjector && !IsProjectorInstalled)
+            {
+                string error = null;
+                yield return Download(projector, ProjectorPath, "Téléchargement du module vocal", result => error = result);
+                if (error != null) Debug.LogWarning($"[IA] Module vocal non installé ({error}), chat en texte seul.");
             }
 
             if (withCuda && !IsCudaInstalled)

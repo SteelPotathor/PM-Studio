@@ -20,6 +20,7 @@ public static class IASceneSetup
         var server = GetOrAddComponent<LlamaServer>(go);
         var client = GetOrAddComponent<ChatClient>(go);
         var window = GetOrAddComponent<ChatWindow>(go);
+        var recorder = GetOrAddComponent<VoiceRecorder>(go);
 
         // Les références sont des champs privés sérialisés : on les renseigne comme le ferait l'Inspector.
         SetReference(server, "installer", installer);
@@ -27,6 +28,7 @@ public static class IASceneSetup
         SetReference(window, "server", server);
         SetReference(window, "client", client);
         SetReference(window, "installer", installer);
+        SetReference(window, "recorder", recorder);
 
         EditorSceneManager.MarkSceneDirty(go.scene);
         Selection.activeObject = go;

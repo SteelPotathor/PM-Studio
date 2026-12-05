@@ -1,6 +1,6 @@
 using System;
+using System.Globalization;
 using System.Text;
-using UnityEngine;
 using UnityEngine.Networking;
 
 namespace PMStudio.IA
@@ -9,7 +9,7 @@ namespace PMStudio.IA
     {
         public static UnityWebRequest CreatePost(string url, ChatRequest body, DownloadHandler downloadHandler)
         {
-            byte[] json = Encoding.UTF8.GetBytes(JsonUtility.ToJson(body));
+            byte[] json = Encoding.UTF8.GetBytes(body.ToJson());
             var request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST)
             {
                 uploadHandler = new UploadHandlerRaw(json),
@@ -20,26 +20,93 @@ namespace PMStudio.IA
         }
     }
 
-    [Serializable]
+    // Écrit à la main : JsonUtility ne sait pas produire un champ "content" qui est
+    // tantôt un texte, tantôt une liste de morceaux (pour l'audio).
     class ChatMessage
     {
-        public string role;
-        public string content;
+        readonly string _role;
+        readonly string _text;
+        readonly string _wavBase64;
 
-        public ChatMessage(string role, string content)
+        ChatMessage(string role, string text, string wavBase64)
         {
-            this.role = role;
-            this.content = content;
+            _role = role;
+            _text = text;
+            _wavBase64 = wavBase64;
+        }
+
+        public static ChatMessage FromText(string role, string text) => new ChatMessage(role, text, null);
+
+        public static ChatMessage FromWav(string role, byte[] wav) =>
+            new ChatMessage(role, null, Convert.ToBase64String(wav));
+
+        public void WriteJson(StringBuilder json)
+        {
+            json.Append("{\"role\":");
+            Json.AppendString(json, _role);
+            json.Append(",\"content\":");
+
+            if (_wavBase64 == null)
+            {
+                Json.AppendString(json, _text);
+            }
+            else
+            {
+                json.Append("[{\"type\":\"input_audio\",\"input_audio\":{\"format\":\"wav\",\"data\":");
+                Json.AppendString(json, _wavBase64);
+                json.Append("}}]");
+            }
+
+            json.Append('}');
         }
     }
 
-    [Serializable]
     class ChatRequest
     {
-        public ChatMessage[] messages;
-        public bool stream;
-        public float temperature;
-        public int max_tokens;
+        public ChatMessage[] Messages;
+        public bool Stream;
+        public float Temperature;
+        public int MaxTokens;
+
+        public string ToJson()
+        {
+            var json = new StringBuilder("{\"messages\":[");
+            for (int i = 0; i < Messages.Length; i++)
+            {
+                if (i > 0) json.Append(',');
+                Messages[i].WriteJson(json);
+            }
+
+            json.Append("],\"stream\":").Append(Stream ? "true" : "false");
+            json.Append(",\"temperature\":").Append(Temperature.ToString(CultureInfo.InvariantCulture));
+            json.Append(",\"max_tokens\":").Append(MaxTokens.ToString(CultureInfo.InvariantCulture));
+            json.Append('}');
+            return json.ToString();
+        }
+    }
+
+    static class Json
+    {
+        public static void AppendString(StringBuilder json, string value)
+        {
+            json.Append('"');
+            foreach (char c in value ?? "")
+            {
+                switch (c)
+                {
+                    case '"': json.Append("\\\""); break;
+                    case '\\': json.Append("\\\\"); break;
+                    case '\n': json.Append("\\n"); break;
+                    case '\r': json.Append("\\r"); break;
+                    case '\t': json.Append("\\t"); break;
+                    default:
+                        if (c < ' ') json.Append("\\u").Append(((int)c).ToString("x4"));
+                        else json.Append(c);
+                        break;
+                }
+            }
+            json.Append('"');
+        }
     }
 
     [Serializable]
@@ -60,5 +127,18 @@ namespace PMStudio.IA
     class ChatDelta
     {
         public string content;
+    }
+
+    [Serializable]
+    class ServerProps
+    {
+        public ServerModalities modalities;
+    }
+
+    [Serializable]
+    class ServerModalities
+    {
+        public bool audio;
+        public bool vision;
     }
 }

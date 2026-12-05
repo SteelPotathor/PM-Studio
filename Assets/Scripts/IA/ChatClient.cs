@@ -29,17 +29,25 @@ namespace PMStudio.IA
         public void ResetConversation()
         {
             _history.Clear();
-            _history.Add(new ChatMessage("system", systemPrompt));
+            _history.Add(ChatMessage.FromText("system", systemPrompt));
         }
 
         /// <param name="onToken">Reçoit chaque morceau de texte dès qu'il arrive.</param>
         /// <param name="onDone">Reçoit null en cas de succès, sinon le message d'erreur.</param>
         /// <returns>false si l'envoi est impossible pour l'instant (serveur pas prêt ou réponse en cours).</returns>
-        public bool TrySend(string userText, Action<string> onToken, Action<string> onDone)
+        public bool TrySend(string userText, Action<string> onToken, Action<string> onDone) =>
+            TrySendMessage(ChatMessage.FromText("user", userText), onToken, onDone);
+
+        /// <summary>Envoie un message vocal (WAV). Le modèle l'écoute directement, sans transcription.</summary>
+        /// <returns>false si l'envoi est impossible pour l'instant ou si le modèle chargé n'accepte pas l'audio.</returns>
+        public bool TrySendVoice(byte[] wav, Action<string> onToken, Action<string> onDone) =>
+            server != null && server.SupportsAudio &&
+            TrySendMessage(ChatMessage.FromWav("user", wav), onToken, onDone);
+
+        bool TrySendMessage(ChatMessage userMessage, Action<string> onToken, Action<string> onDone)
         {
             if (!CanSend) return false;
 
-            var userMessage = new ChatMessage("user", userText);
             _history.Add(userMessage);
             StartCoroutine(SendRoutine(userMessage, onToken, onDone));
             return true;
@@ -51,10 +59,10 @@ namespace PMStudio.IA
 
             var body = new ChatRequest
             {
-                messages = _history.ToArray(),
-                stream = true,
-                temperature = temperature,
-                max_tokens = maxTokens
+                Messages = _history.ToArray(),
+                Stream = true,
+                Temperature = temperature,
+                MaxTokens = maxTokens
             };
 
             var answer = new StringBuilder();
@@ -72,7 +80,7 @@ namespace PMStudio.IA
             }
 
             if (error == null)
-                _history.Add(new ChatMessage("assistant", answer.ToString()));
+                _history.Add(ChatMessage.FromText("assistant", answer.ToString()));
             else
                 _history.Remove(userMessage);
 
