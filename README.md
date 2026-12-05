@@ -11,6 +11,13 @@ Projet étudiant Unity : un chat, écrit ou vocal, avec une IA qui tourne en loc
 1. Ouvrir le dossier avec Unity 6000.3.27f2.
 2. Ouvrir la scène `Assets/Scenes/Main.unity` et lancer Play.
 
-Au premier lancement, le jeu télécharge le modèle d'IA (3,3 Go), son module vocal (1 Go) et, sur carte NVIDIA, l'accélération CUDA (0,8 Go). Ensuite, il fonctionne sans Internet.
+Au premier lancement, le jeu télécharge le modèle d'IA (3,3 Go), son module vocal (1 Go), la voix de l'IA (0,1 Go) et, sur carte NVIDIA, l'accélération CUDA (0,8 Go). Ensuite, il fonctionne sans Internet.
 
-Pour parler à l'IA, maintenir le bouton « Parler » pendant qu'on parle.
+Pour parler à l'IA, maintenir le bouton « Parler » pendant qu'on parle. L'IA répond à voix haute. Si l'IA reste muette, installer le [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) de Microsoft.
+
+Le projet inclut le paquet d'éditeur [MCP for Unity](https://github.com/CoplayDev/unity-mcp) (v10.3.0), qui permet à un assistant IA comme Claude Code de piloter l'éditeur. Il n'est pas inclus dans le jeu compilé.
+
+## Crédits
+
+- Synthèse vocale : [Piper](https://github.com/rhasspy/piper) (MIT), qui utilise [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL v3), téléchargés au premier lancement.
+- Voix `fr_FR-siwis-medium` ([piper-voices](https://huggingface.co/rhasspy/piper-voices)), entraînée sur le corpus [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC-BY 4.0). Son fichier de réglages est livré dans `Assets/StreamingAssets/piper/`, sans les cinq diphtongues anglaises que Piper 2023 refuse.

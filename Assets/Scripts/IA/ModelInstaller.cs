@@ -10,13 +10,15 @@ using UnityEngine.Networking;
 namespace PMStudio.IA
 {
     // Télécharge au premier lancement ce qui est trop lourd pour être livré avec le jeu :
-    // le modèle, et l'accélération CUDA pour les joueurs NVIDIA.
+    // le modèle, la voix de l'IA, et l'accélération CUDA pour les joueurs NVIDIA.
     public class ModelInstaller : MonoBehaviour
     {
         const string ModelsFolderName = "Models";
+        const string VoicesFolderName = "Voix";
         const string CudaFolderName = "llama-cuda";
+        const string PiperFolderName = "piper";
         const string DownloadsFolderName = "Telechargements";
-        const string CudaInstalledMarker = "installation-terminee.txt";
+        const string InstalledMarker = "installation-terminee.txt";
         const string PartialSuffix = ".part";
         const long DiskSpaceMarginBytes = 200L * 1024 * 1024;
         static readonly string[] VisualCppRuntimeFiles = { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };
@@ -59,6 +61,26 @@ namespace PMStudio.IA
             sizeBytes = 986833664
         };
 
+        [Header("Voix de l'IA : synthèse vocale Piper (optionnel)")]
+        [Tooltip("Changer cette valeur force la réinstallation de Piper chez les joueurs.")]
+        [SerializeField] string piperVersion = "piper 2023.11.14-2";
+        // Dernière version sous licence MIT ; les suivantes sont sous GPL.
+        [SerializeField] RemoteFile piperZip = new RemoteFile
+        {
+            url = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip",
+            sha256 = "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea",
+            sizeBytes = 22477236
+        };
+        [Tooltip("Voix française à un seul locuteur (CC-BY 4.0, corpus SIWIS). Son fichier de réglages est livré " +
+                 "avec le jeu, dans StreamingAssets/piper : voir VoiceConfigPath.")]
+        [SerializeField] string voiceFileName = "fr_FR-siwis-medium.onnx";
+        [SerializeField] RemoteFile voice = new RemoteFile
+        {
+            url = "https://huggingface.co/rhasspy/piper-voices/resolve/0e65c26a78e9a841beb05f417d0240aca74d38cb/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+            sha256 = "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef",
+            sizeBytes = 63221984
+        };
+
         [Header("Accélération CUDA (cartes NVIDIA)")]
         [Tooltip("Changer cette valeur force la réinstallation de CUDA chez les joueurs.")]
         [SerializeField] string cudaVersion = "llama.cpp b12995, CUDA 12.4";
@@ -87,11 +109,27 @@ namespace PMStudio.IA
         public bool IsModelInstalled => File.Exists(ModelPath);
         public string ProjectorPath => Path.Combine(_dataFolder, ModelsFolderName, _projectorFileName);
         public bool IsProjectorInstalled => HasProjector && File.Exists(ProjectorPath);
-        public bool IsCudaInstalled => File.Exists(CudaMarkerPath) && File.ReadAllText(CudaMarkerPath) == cudaVersion;
+        public bool IsCudaInstalled => IsPackageInstalled(CudaFolder, cudaVersion);
+
+        // L'archive de Piper contient un dossier "piper" : l'exécutable est un niveau plus bas.
+        public string PiperExe => Path.Combine(PiperFolder, "piper", "piper.exe");
+        public string VoicePath => Path.Combine(_dataFolder, VoicesFolderName, voiceFileName);
+        // Réglages de la voix livrés avec le jeu plutôt que téléchargés : l'original déclare des diphtongues
+        // anglaises (« aɪ »...) que Piper 2023 refuse, ce qui le rend muet. Elles sont retirées de cette copie ;
+        // le français ne les produit jamais.
+        public string VoiceConfigPath => Path.Combine(_streamingAssetsFolder, PiperFolderName, voiceFileName + ".json");
+        public bool IsVoiceInstalled =>
+            IsPackageInstalled(PiperFolder, piperVersion) && File.Exists(VoicePath) && File.Exists(VoiceConfigPath);
 
         bool HasProjector => !string.IsNullOrEmpty(_projectorFileName);
         string CudaFolder => Path.Combine(_dataFolder, CudaFolderName);
-        string CudaMarkerPath => Path.Combine(CudaFolder, CudaInstalledMarker);
+        string PiperFolder => Path.Combine(_dataFolder, PiperFolderName);
+
+        static bool IsPackageInstalled(string folder, string version)
+        {
+            string marker = Path.Combine(folder, InstalledMarker);
+            return File.Exists(marker) && File.ReadAllText(marker) == version;
+        }
 
         // Copiés à l'initialisation : l'API Unity n'est pas accessible depuis les tâches en arrière-plan.
         string _dataFolder;
@@ -134,9 +172,9 @@ namespace PMStudio.IA
         }
 
         /// <summary>
-        /// Installe le modèle s'il manque, son module multimodal s'il en a un, et CUDA si demandé.
-        /// Seul le modèle est indispensable : sans module, le chat reste en texte seul ; sans CUDA,
-        /// le serveur se rabat sur Vulkan. Consulter les propriétés Is...Installed ensuite.
+        /// Installe le modèle s'il manque, son module multimodal s'il en a un, la voix de l'IA, et CUDA si demandé.
+        /// Seul le modèle est indispensable : sans module, le chat reste en texte seul ; sans voix, l'IA
+        /// reste muette ; sans CUDA, le serveur se rabat sur Vulkan. Consulter les propriétés Is...Installed ensuite.
         /// </summary>
         public IEnumerator EnsureInstalled(bool withCuda)
         {
@@ -171,59 +209,91 @@ namespace PMStudio.IA
                 if (error != null) Debug.LogWarning($"[IA] Module vocal non installé ({error}), chat en texte seul.");
             }
 
+            if (!IsVoiceInstalled)
+            {
+                string error = null;
+                yield return InstallVoice(result => error = result);
+                if (error != null) Debug.LogWarning($"[IA] Voix de l'IA non installée ({error}), l'IA restera muette.");
+            }
+
             if (withCuda && !IsCudaInstalled)
             {
                 string error = null;
-                yield return InstallCuda(result => error = result);
+                yield return InstallPackage("l'accélération NVIDIA", new[] { cudaLlamaZip, cudaRuntimeZip },
+                    CudaFolder, CudaFolder, cudaVersion, result => error = result);
                 if (error != null) Debug.LogWarning($"[IA] Installation de CUDA impossible ({error}), Vulkan sera utilisé.");
             }
 
             IsBusy = false;
         }
 
-        IEnumerator InstallCuda(Action<string> onFinished)
+        IEnumerator InstallVoice(Action<string> onFinished)
+        {
+            if (!File.Exists(VoiceConfigPath))
+            {
+                onFinished($"réglages de la voix absents du jeu ({VoiceConfigPath})");
+                yield break;
+            }
+
+            string error = null;
+            // Piper est installé sans copie des DLL Visual C++ (exeFolder null), tel qu'il a été testé.
+            if (!IsPackageInstalled(PiperFolder, piperVersion))
+                yield return InstallPackage("la voix de l'IA", new[] { piperZip },
+                    PiperFolder, null, piperVersion, result => error = result);
+            if (error == null && !File.Exists(VoicePath))
+                yield return Download(voice, VoicePath, "Téléchargement de la voix de l'IA", result => error = result);
+            onFinished(error);
+        }
+
+        // Télécharge des archives, les décompresse dans un dossier neuf et y ajoute les DLL Visual C++
+        // à côté de l'exécutable (dans exeFolder, si non null), pour que le joueur n'ait rien à installer lui-même.
+        IEnumerator InstallPackage(string name, RemoteFile[] archives, string destination, string exeFolder,
+                                   string version, Action<string> onFinished)
         {
             string downloads = Path.Combine(_dataFolder, DownloadsFolderName);
-            string llamaZip = Path.Combine(downloads, "llama-cuda.zip");
-            string runtimeZip = Path.Combine(downloads, "cuda-runtime.zip");
 
             // Les archives décompressées pèsent environ deux fois leur taille, en plus des archives elles-mêmes.
-            long requiredBytes = 3 * (cudaLlamaZip.sizeBytes + cudaRuntimeZip.sizeBytes);
+            long requiredBytes = 0;
+            foreach (RemoteFile archive in archives) requiredBytes += 3 * archive.sizeBytes;
             if (!HasFreeSpace(downloads, requiredBytes))
             {
                 onFinished($"espace disque insuffisant, il faut {FormatGigabytes(requiredBytes)} Go de libre");
                 yield break;
             }
 
-            string error = null;
-            yield return Download(cudaLlamaZip, llamaZip, "Téléchargement de l'accélération NVIDIA (1/2)", result => error = result);
-            if (error == null)
-                yield return Download(cudaRuntimeZip, runtimeZip, "Téléchargement de l'accélération NVIDIA (2/2)", result => error = result);
-            if (error != null)
+            var zipPaths = new string[archives.Length];
+            for (int i = 0; i < archives.Length; i++)
             {
-                onFinished(error);
-                yield break;
+                zipPaths[i] = Path.Combine(downloads, $"{Path.GetFileName(destination)}-{i + 1}.zip");
+                string label = archives.Length > 1
+                    ? $"Téléchargement de {name} ({i + 1}/{archives.Length})"
+                    : $"Téléchargement de {name}";
+
+                string error = null;
+                yield return Download(archives[i], zipPaths[i], label, result => error = result);
+                if (error != null)
+                {
+                    onFinished(error);
+                    yield break;
+                }
             }
 
-            Status = "Installation de l'accélération NVIDIA...";
+            Status = $"Installation de {name}...";
             string runtimeSource = Path.Combine(_streamingAssetsFolder, visualCppRuntimeFolder);
-            string destination = CudaFolder;
-            string marker = CudaMarkerPath;
-            string version = cudaVersion;
+            string marker = Path.Combine(destination, InstalledMarker);
 
             var extraction = Task.Run(() =>
             {
                 if (Directory.Exists(destination)) Directory.Delete(destination, true);
                 Directory.CreateDirectory(destination);
-                ExtractZip(llamaZip, destination);
-                ExtractZip(runtimeZip, destination);
-                foreach (string file in VisualCppRuntimeFiles)
-                    File.Copy(Path.Combine(runtimeSource, file), Path.Combine(destination, file), true);
+                foreach (string zip in zipPaths) ExtractZip(zip, destination);
+                if (exeFolder != null)
+                    foreach (string file in VisualCppRuntimeFiles)
+                        File.Copy(Path.Combine(runtimeSource, file), Path.Combine(exeFolder, file), true);
 
                 // Écrit en dernier : une installation interrompue sera refaite au prochain lancement.
                 File.WriteAllText(marker, version);
-                File.Delete(llamaZip);
-                File.Delete(runtimeZip);
+                foreach (string zip in zipPaths) File.Delete(zip);
             });
             yield return new WaitUntil(() => extraction.IsCompleted);
 

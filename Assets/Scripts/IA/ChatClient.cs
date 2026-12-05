@@ -18,8 +18,23 @@ namespace PMStudio.IA
         [SerializeField, Range(0f, 2f)] float temperature = 0.7f;
         [SerializeField] int maxTokens = 512;
 
+        [Header("Transcription des messages vocaux")]
+        [Tooltip("Coché : le modèle transcrit l'audio, le chat l'affiche, puis le modèle répond au texte. " +
+                 "Décoché : l'audio est envoyé tel quel et le chat affiche « [Message vocal] ».")]
+        [SerializeField] bool transcribeWithModel = true;
+        [Tooltip("Donner le contexte du jeu aide le modèle à choisir le bon mot entre deux sons proches " +
+                 "(mesuré : « potions » au lieu de « portions »).")]
+        [SerializeField, TextArea(2, 5)]
+        string transcriptionPrompt =
+            "Transcris mot pour mot ce que dit le joueur dans cet audio, avec la ponctuation. " +
+            "Le joueur parle à un personnage dans un jeu vidéo de fantasy. " +
+            "Réponds uniquement par la transcription, sans guillemets ni commentaire.";
+        [Tooltip("Assez pour 30 s de parole.")]
+        [SerializeField] int transcriptionMaxTokens = 256;
+
         public bool IsBusy { get; private set; }
         public bool CanSend => !IsBusy && server != null && server.IsReady;
+        public bool TranscribesVoice => transcribeWithModel;
 
         // Le modèle n'a pas de mémoire propre : toute la conversation lui est renvoyée à chaque message.
         readonly List<ChatMessage> _history = new List<ChatMessage>();
@@ -38,11 +53,72 @@ namespace PMStudio.IA
         public bool TrySend(string userText, Action<string> onToken, Action<string> onDone) =>
             TrySendMessage(ChatMessage.FromText("user", userText), onToken, onDone);
 
-        /// <summary>Envoie un message vocal (WAV). Le modèle l'écoute directement, sans transcription.</summary>
+        /// <summary>
+        /// Envoie un message vocal (WAV). Si la transcription est activée, le modèle le transcrit d'abord,
+        /// puis répond au texte, et l'historique ne garde que le texte, bien plus léger que l'audio.
+        /// Sinon, l'audio est envoyé tel quel.
+        /// </summary>
+        /// <param name="onTranscript">Reçoit le texte compris, avant la réponse (jamais appelé sans transcription).</param>
         /// <returns>false si l'envoi est impossible pour l'instant ou si le modèle chargé n'accepte pas l'audio.</returns>
-        public bool TrySendVoice(byte[] wav, Action<string> onToken, Action<string> onDone) =>
-            server != null && server.SupportsAudio &&
-            TrySendMessage(ChatMessage.FromWav("user", wav), onToken, onDone);
+        public bool TrySendVoice(byte[] wav, Action<string> onTranscript, Action<string> onToken, Action<string> onDone)
+        {
+            if (!CanSend || !server.SupportsAudio) return false;
+
+            if (transcribeWithModel)
+                StartCoroutine(VoiceRoutine(wav, onTranscript, onToken, onDone));
+            else
+                TrySendMessage(ChatMessage.FromWav("user", wav), onToken, onDone);
+            return true;
+        }
+
+        IEnumerator VoiceRoutine(byte[] wav, Action<string> onTranscript, Action<string> onToken, Action<string> onDone)
+        {
+            IsBusy = true;
+
+            string transcript = null;
+            string error = null;
+            yield return Transcribe(wav, (text, failure) => { transcript = text; error = failure; });
+
+            if (error == null && string.IsNullOrWhiteSpace(transcript))
+                error = "aucune parole reconnue";
+            if (error != null)
+            {
+                IsBusy = false;
+                onDone?.Invoke(error);
+                yield break;
+            }
+
+            onTranscript?.Invoke(transcript);
+            var userMessage = ChatMessage.FromText("user", transcript);
+            _history.Add(userMessage);
+            yield return SendRoutine(userMessage, onToken, onDone);
+        }
+
+        // Requête à part, hors de la conversation : le modèle ne doit faire que transcrire.
+        // Température 0 pour qu'il recopie ce qu'il entend au lieu de reformuler.
+        IEnumerator Transcribe(byte[] wav, Action<string, string> onFinished)
+        {
+            var body = new ChatRequest
+            {
+                Messages = new[] { ChatMessage.FromWav("user", wav, transcriptionPrompt) },
+                Stream = false,
+                Temperature = 0f,
+                MaxTokens = transcriptionMaxTokens
+            };
+
+            using (var request = ChatApi.CreatePost(server.ChatCompletionsUrl, body, new DownloadHandlerBuffer()))
+            {
+                yield return request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    onFinished(null, request.error);
+                    yield break;
+                }
+
+                string text = JsonUtility.FromJson<ChatCompletion>(request.downloadHandler.text)?.FirstContent;
+                onFinished(text?.Trim().Trim('"', '«', '»').Trim(), null);
+            }
+        }
 
         bool TrySendMessage(ChatMessage userMessage, Action<string> onToken, Action<string> onDone)
         {

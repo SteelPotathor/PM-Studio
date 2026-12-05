@@ -16,6 +16,7 @@ namespace PMStudio.IA
         [SerializeField] ChatClient client;
         [SerializeField] ModelInstaller installer;
         [SerializeField] VoiceRecorder recorder;
+        [SerializeField] VoiceSynthesizer voice;
 
         readonly List<ChatLine> _lines = new List<ChatLine>();
         Rect _windowRect = new Rect(20, 20, 460, 520);
@@ -97,6 +98,8 @@ namespace PMStudio.IA
                 case EventType.MouseDown:
                     if (canSend && rect.Contains(e.mousePosition) && recorder.TryStartRecording())
                     {
+                        // Sinon le micro enregistrerait l'IA en train de parler.
+                        if (voice) voice.Stop();
                         GUIUtility.hotControl = controlId;
                         e.Use();
                     }
@@ -135,27 +138,49 @@ namespace PMStudio.IA
             // Un enregistrement trop court (clic accidentel) est ignoré.
             if (!recorder.TryStopRecording(out byte[] wav, out float seconds)) return;
 
-            TrySendAndShow($"<i>[Message vocal, {seconds:0.0} s]</i>",
-                (onToken, onDone) => client.TrySendVoice(wav, onToken, onDone));
+            string voiceLabel = $"<i>[Message vocal, {seconds:0.0} s]</i>";
+            var playerLine = new ChatLine(PlayerName, client.TranscribesVoice
+                ? $"<i>Transcription du message vocal ({seconds:0.0} s)...</i>"
+                : voiceLabel);
+            bool transcribed = false;
+            TrySendAndShow(playerLine,
+                (onToken, onDone) => client.TrySendVoice(wav,
+                    onTranscript: transcript =>
+                    {
+                        transcribed = true;
+                        playerLine.Text = transcript;
+                    },
+                    onToken,
+                    onDone: error =>
+                    {
+                        if (!transcribed) playerLine.Text = voiceLabel;
+                        onDone(error);
+                    }));
         }
 
-        bool TrySendAndShow(string playerText, Func<Action<string>, Action<string>, bool> trySend)
+        bool TrySendAndShow(string playerText, Func<Action<string>, Action<string>, bool> trySend) =>
+            TrySendAndShow(new ChatLine(PlayerName, playerText), trySend);
+
+        bool TrySendAndShow(ChatLine playerLine, Func<Action<string>, Action<string>, bool> trySend)
         {
             var reply = new ChatLine(AssistantName);
+            if (voice) voice.Stop();
 
             bool sent = trySend(
                 token =>
                 {
                     reply.Text += token;
+                    if (voice) voice.AppendReply(token);
                     ScrollToBottom();
                 },
                 error =>
                 {
                     if (error != null) reply.Text += $"\n<color=red>[Erreur : {error}]</color>";
+                    else if (voice) voice.FinishReply();
                 });
             if (!sent) return false;
 
-            _lines.Add(new ChatLine(PlayerName, playerText));
+            _lines.Add(playerLine);
             _lines.Add(reply);
             ScrollToBottom();
             return true;
@@ -165,6 +190,7 @@ namespace PMStudio.IA
         {
             client.ResetConversation();
             _lines.Clear();
+            if (voice) voice.Stop();
         }
 
         void ScrollToBottom() => _scroll.y = float.MaxValue;

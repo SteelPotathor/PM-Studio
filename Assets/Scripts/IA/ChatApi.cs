@@ -37,8 +37,9 @@ namespace PMStudio.IA
 
         public static ChatMessage FromText(string role, string text) => new ChatMessage(role, text, null);
 
-        public static ChatMessage FromWav(string role, byte[] wav) =>
-            new ChatMessage(role, null, Convert.ToBase64String(wav));
+        /// <param name="instruction">Consigne écrite envoyée avec l'audio, ou null.</param>
+        public static ChatMessage FromWav(string role, byte[] wav, string instruction = null) =>
+            new ChatMessage(role, instruction, Convert.ToBase64String(wav));
 
         public void WriteJson(StringBuilder json)
         {
@@ -54,7 +55,14 @@ namespace PMStudio.IA
             {
                 json.Append("[{\"type\":\"input_audio\",\"input_audio\":{\"format\":\"wav\",\"data\":");
                 Json.AppendString(json, _wavBase64);
-                json.Append("}}]");
+                json.Append("}}");
+                if (!string.IsNullOrEmpty(_text))
+                {
+                    json.Append(",{\"type\":\"text\",\"text\":");
+                    Json.AppendString(json, _text);
+                    json.Append('}');
+                }
+                json.Append(']');
             }
 
             json.Append('}');
@@ -127,6 +135,20 @@ namespace PMStudio.IA
     class ChatDelta
     {
         public string content;
+    }
+
+    [Serializable]
+    class ChatCompletion
+    {
+        public ChatCompletionChoice[] choices;
+
+        public string FirstContent => choices != null && choices.Length > 0 ? choices[0].message?.content : null;
+    }
+
+    [Serializable]
+    class ChatCompletionChoice
+    {
+        public ChatDelta message;
     }
 
     [Serializable]

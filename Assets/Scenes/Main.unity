@@ -133,6 +133,8 @@ GameObject:
   - component: {fileID: 961033231}
   - component: {fileID: 961033235}
   - component: {fileID: 961033236}
+  - component: {fileID: 961033238}
+  - component: {fileID: 961033237}
   m_Layer: 0
   m_Name: IA
   m_TagString: Untagged
@@ -156,6 +158,7 @@ MonoBehaviour:
   client: {fileID: 961033232}
   installer: {fileID: 961033235}
   recorder: {fileID: 961033236}
+  voice: {fileID: 961033237}
 --- !u!114 &961033232
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -173,6 +176,11 @@ MonoBehaviour:
     R\xE9ponds en fran\xE7ais, de fa\xE7on concise."
   temperature: 0.7
   maxTokens: 512
+  transcribeWithModel: 1
+  transcriptionPrompt: "Transcris mot pour mot ce que dit le joueur dans cet audio,
+    avec la ponctuation. Le joueur parle \xE0 un personnage dans un jeu vid\xE9o
+    de fantasy. R\xE9ponds uniquement par la transcription, sans guillemets ni commentaire."
+  transcriptionMaxTokens: 256
 --- !u!114 &961033233
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -237,6 +245,16 @@ MonoBehaviour:
     url: https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B-it-mmproj.gguf
     sha256: 021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14
     sizeBytes: 986833664
+  piperVersion: piper 2023.11.14-2
+  piperZip:
+    url: https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip
+    sha256: f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea
+    sizeBytes: 22477236
+  voiceFileName: fr_FR-siwis-medium.onnx
+  voice:
+    url: https://huggingface.co/rhasspy/piper-voices/resolve/0e65c26a78e9a841beb05f417d0240aca74d38cb/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx
+    sha256: b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef
+    sizeBytes: 63221984
   cudaVersion: llama.cpp b12995, CUDA 12.4
   cudaLlamaZip:
     url: https://github.com/ggml-org/llama.cpp/releases/download/b12995/llama-b12995-bin-win-cuda-12.4-x64.zip
@@ -260,6 +278,116 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.VoiceRecorder
   maxSeconds: 30
+--- !u!114 &961033237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a072de93b3689a468d59f4c7460041e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.VoiceSynthesizer
+  installer: {fileID: 961033235}
+--- !u!82 &961033238
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1183049573
 GameObject:
   m_ObjectHideFlags: 0
