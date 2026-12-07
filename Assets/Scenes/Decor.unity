@@ -258,7 +258,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!81 &529017822
 AudioListener:
   m_ObjectHideFlags: 0
@@ -344,6 +344,7 @@ GameObject:
   - component: {fileID: 628770134}
   - component: {fileID: 628770133}
   - component: {fileID: 628770132}
+  - component: {fileID: 628770135}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -425,6 +426,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 20, y: 180, z: 0}
+--- !u!114 &628770135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 628770131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3856e446aae65994a91c2fcb446f708e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.UI.DeskCamera
+  screen: {fileID: 1687021078}
+  toggleKey: 27
+  secondsBeforeZoom: 1.5
+  transitionSeconds: 1.2
+  framingMargin: 1.04
 --- !u!1001 &857829738
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -486,6 +504,486 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1f677c9e16fb550469620ced8f5c9e7a, type: 3}
+--- !u!1 &961033230
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 961033234}
+  - component: {fileID: 961033233}
+  - component: {fileID: 961033232}
+  - component: {fileID: 961033231}
+  - component: {fileID: 961033235}
+  - component: {fileID: 961033236}
+  - component: {fileID: 961033238}
+  - component: {fileID: 961033237}
+  - component: {fileID: 961033239}
+  - component: {fileID: 961033240}
+  - component: {fileID: 961033243}
+  - component: {fileID: 961033242}
+  - component: {fileID: 961033241}
+  m_Layer: 0
+  m_Name: IA
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &961033231
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b61958fb957e53e4aa64bf1497204674, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.ChatWindow
+  server: {fileID: 961033233}
+  client: {fileID: 961033232}
+  installer: {fileID: 961033235}
+  recorder: {fileID: 961033236}
+  voice: {fileID: 961033237}
+  profiles: {fileID: 961033239}
+  coach: {fileID: 961033240}
+  glossary: {fileID: 961033243}
+  display: {fileID: 1687021078}
+  panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
+  buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
+  titleBarColor: {r: 0.8392157, g: 0.4392157, b: 0.003921569, a: 1}
+--- !u!114 &961033232
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d575e11421f8d404dac7632cf62eb6c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.GemmaChatClient
+  server: {fileID: 961033233}
+  glossary: {fileID: 961033243}
+  systemPrompt: "Tu joues un client d'Orange qui appelle le service client d'Orange.
+    Le joueur est le conseiller Orange qui doit t'aider \xE0 r\xE9soudre ton probl\xE8me
+    ou r\xE9pondre \xE0 tes questions. Reste toujours dans ton personnage : ne dis
+    jamais que tu es une IA et ne joue jamais le r\xF4le du conseiller. Tu parles
+    au t\xE9l\xE9phone, en fran\xE7ais : r\xE9ponds par une \xE0 trois phrases courtes
+    et naturelles, sans liste, sans emoji ni mise en forme, car ton texte est lu
+    \xE0 voix haute. Tu appelles pour un probl\xE8me plausible avec ta box, ta fibre,
+    ta ligne fixe, ta TV, ton forfait mobile ou ta facture : garde le m\xEAme jusqu'\xE0
+    la fin de l'appel."
+  temperature: 0.25
+  maxTokens: 512
+  transcribeWithModel: 1
+  transcriptionPrompt: "Transcris mot pour mot ce que dit le joueur dans cet audio,
+    avec la ponctuation. R\xE9ponds uniquement par la transcription, sans guillemets
+    ni commentaire."
+  transcriptionMaxTokens: 256
+--- !u!114 &961033233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 230ae721f411ce54fbb87c589f108846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.LlamaServer
+  installer: {fileID: 961033235}
+  vulkanServerExe: llama/llama-server.exe
+  allowCuda: 1
+  port: 8089
+  contextSize: 4096
+  gpuLayers: 99
+  allowReasoning: 0
+  warmupPrompts:
+  - "Bonjour, pr\xE9sente-toi en une phrase."
+  - Quelle est la capitale du Japon ?
+  - "Donne-moi une id\xE9e de nom pour une \xE9p\xE9e magique."
+  - "\xC9cris un court ha\xEFku sur la pluie."
+  - "Explique ce qu'est un PNJ dans un jeu vid\xE9o."
+  - "R\xE9sume l'histoire du Petit Chaperon rouge en deux phrases."
+  warmupMaxTokens: 32
+--- !u!4 &961033234
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &961033235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4172f1a5d27e59b448a15c0e2eedb3b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.ModelInstaller
+  modelFileName: gemma-4-E2B_q4_0-it.gguf
+  model:
+    url: https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B_q4_0-it.gguf
+    sha256: fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634
+    sizeBytes: 3349516256
+  projectorFileName: gemma-4-E2B-it-mmproj.gguf
+  projector:
+    url: https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B-it-mmproj.gguf
+    sha256: 021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14
+    sizeBytes: 986833664
+  piperVersion: piper 2023.11.14-2
+  piperZip:
+    url: https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip
+    sha256: f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea
+    sizeBytes: 22477236
+  voiceFileName: fr_FR-siwis-medium.onnx
+  voice:
+    url: https://huggingface.co/rhasspy/piper-voices/resolve/0e65c26a78e9a841beb05f417d0240aca74d38cb/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx
+    sha256: b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef
+    sizeBytes: 63221984
+  cudaVersion: llama.cpp b12995, CUDA 12.4
+  cudaLlamaZip:
+    url: https://github.com/ggml-org/llama.cpp/releases/download/b12995/llama-b12995-bin-win-cuda-12.4-x64.zip
+    sha256: fe614eb181434cd82edbfadaf5ccd1916dc739b96162f5fe4989c8a3c5d0dd23
+    sizeBytes: 375588417
+  cudaRuntimeZip:
+    url: https://github.com/ggml-org/llama.cpp/releases/download/b12995/cudart-llama-bin-win-cuda-12.4-x64.zip
+    sha256: 8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6
+    sizeBytes: 391443627
+  visualCppRuntimeFolder: llama
+--- !u!114 &961033236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6069deeab355fa4ca0f4512bb4e5b33, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.VoiceRecorder
+  maxSeconds: 30
+--- !u!114 &961033237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a072de93b3689a468d59f4c7460041e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.VoiceSynthesizer
+  installer: {fileID: 961033235}
+  glossary: {fileID: 961033243}
+--- !u!82 &961033238
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &961033239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 008a7ba2ab7ffbc4fbf9b982a447187a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.CustomerProfiles
+  client: {fileID: 961033232}
+  profilesFile: {fileID: 4900000, guid: 1096b9cea12cdb9428f36d1195f73848, type: 3}
+  pickRandomOnStart: 0
+  roleInstructions: "Tu joues un client d'Orange qui appelle le service client d'Orange.
+    Le joueur est le conseiller Orange qui doit t'aider \xE0 r\xE9soudre ton probl\xE8me
+    ou r\xE9pondre \xE0 tes questions. Reste toujours dans ton personnage : ne dis
+    jamais que tu es une IA et ne joue jamais le r\xF4le du conseiller.\nTu parles
+    au t\xE9l\xE9phone : r\xE9ponds par une \xE0 trois phrases courtes et naturelles,
+    \xE0 l'oral, sans liste, sans emoji ni mise en forme, car ton texte est lu \xE0
+    voix haute.\nTu appelles pour un probl\xE8me avec un de tes services : choisis-en
+    un plausible d'apr\xE8s ta fiche, garde le m\xEAme jusqu'\xE0 la fin de l'appel
+    et ne donne les d\xE9tails que lorsque le conseiller les demande.\nTon humeur
+    d\xE9pend de ta patience et de la fa\xE7on dont le conseiller te parle."
+--- !u!114 &961033240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18906ef8417cc344293dcecd62db894f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.OperatorCoach
+  server: {fileID: 961033233}
+  glossary: {fileID: 961033243}
+  openingTip: "Pr\xE9sentez-vous (\xAB Service client Orange, [pr\xE9nom], bonjour
+    \xBB), demandez le nom du client et le motif de son appel."
+  coachInstructions: "Tu es un formateur exp\xE9riment\xE9 du service client d'Orange.
+    Tu \xE9coutes l'appel d'un conseiller d\xE9butant et tu lui souffles la prochaine
+    \xE9tape pour r\xE9soudre le probl\xE8me du client au mieux.\n\nParcours \xE0
+    suivre, dans l'ordre :\n1. Accueil : se pr\xE9senter, identifier le client (nom,
+    num\xE9ro de ligne ou de contrat), \xE9couter le motif.\n2. Qualifier : quel
+    service est touch\xE9 (internet et box, TV, t\xE9l\xE9phone fixe, mobile, facture),
+    depuis quand, tout le temps ou par moments, et s'il y a eu un changement r\xE9cent
+    (orage, d\xE9m\xE9nagement, travaux, nouvel appareil, changement d'offre).\n3.
+    Diagnostiquer, selon le service :\n- Internet et box : couleur des voyants de
+    la box, red\xE9marrage (d\xE9brancher 30 secondes), c\xE2bles et prise fibre
+    bien branch\xE9s, panne sur tous les appareils ou un seul, en wifi seulement
+    ou aussi en c\xE2ble.\n- TV : internet fonctionne-t-il, message ou code d'erreur
+    \xE0 l'\xE9cran, red\xE9marrage du d\xE9codeur, c\xE2ble HDMI et source de la
+    t\xE9l\xE9.\n- T\xE9l\xE9phone fixe : tonalit\xE9 ou non, t\xE9l\xE9phone branch\xE9
+    sur la box, internet fonctionne-t-il.\n- Mobile : probl\xE8me partout ou \xE0
+    un endroit, red\xE9marrage, mode avion, carte SIM bien en place, donn\xE9es mobiles
+    activ\xE9es, forfait \xE9puis\xE9.\n- Facture : montant attendu et montant re\xE7u,
+    quelle ligne de la facture, hors forfait, changement d'offre r\xE9cent, proposer
+    un \xE9ch\xE9ancier si le client a du mal \xE0 payer.\n4. R\xE9soudre : guider
+    la manipulation pas \xE0 pas, sinon proposer un geste commercial, l'envoi de
+    mat\xE9riel ou un rendez-vous technicien. V\xE9rifier avec le client que tout
+    fonctionne.\n5. Conclure : r\xE9capituler la solution, demander s'il y a une
+    autre question, prendre cong\xE9 poliment.\n\nAdapte le conseil au client : avec
+    un client peu \xE0 l'aise en technique, des mots simples et une manipulation
+    \xE0 la fois ; avec un client \xE9nerv\xE9 ou press\xE9, d'abord reconna\xEEtre
+    son agacement, puis aller \xE0 l'essentiel. Ne passe pas \xE0 l'\xE9tape suivante
+    tant qu'une information utile de l'\xE9tape en cours manque.\n\nR\xE9ponds en
+    fran\xE7ais, en trois lignes au plus, exactement sous cette forme :\n\xC9tape
+    : <num\xE9ro et nom de l'\xE9tape en cours>\n\xC0 demander : <la prochaine question
+    \xE0 poser au client>\n\xC0 faire : <l'action ou l'attitude \xE0 adopter, en
+    une phrase>"
+  temperature: 0.3
+  maxTokens: 160
+--- !u!114 &961033241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 439dce89e2c800e40ad5251bfd393fac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.UI.CallPanel
+  chat: {fileID: 961033231}
+  profiles: {fileID: 961033239}
+  display: {fileID: 1687021078}
+  panelTexture: {fileID: 2800000, guid: aa025a9891fbbbc45af93e6879e05b32, type: 3}
+  callerIcon: {fileID: 2800000, guid: b8387e9a9194e85469e095fc466af03b, type: 3}
+  pickUpTexture: {fileID: 2800000, guid: d9842365fb526874797fbe59fde56c17, type: 3}
+  hangUpTexture: {fileID: 2800000, guid: 09708d2da7ebc224f9d6e637fa1adb0e, type: 3}
+  secondsBeforeNextCall: 3
+--- !u!114 &961033242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6be187c42127a904b919b40b445f8ca1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.UI.DeskScreen
+  display: {fileID: 1687021078}
+  wallpaper: {fileID: 2800000, guid: f8739a0ebd03d3a4599fb4011ab6d140, type: 3}
+  notesTexture: {fileID: 2800000, guid: 722142b9245f24e45a4a73fcee980cc3, type: 3}
+  notesLogo: {fileID: 2800000, guid: a0a174ec35416bf41845b1dd9b160844, type: 3}
+--- !u!114 &961033243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fc9a7be32215024a96e31b7d266af20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.Glossary
+  vocabulary: "Vocabulaire d'Orange \xE0 employer : \xAB la box \xBB ou \xAB la Livebox
+    \xBB (jamais \xAB la bo\xEEte \xBB ni \xAB le bo\xEEtier \xBB), \xAB le d\xE9codeur
+    TV \xBB, \xAB la fibre \xBB, \xAB l'ADSL \xBB, \xAB le wifi \xBB, \xAB la ligne
+    fixe \xBB, \xAB la carte SIM \xBB, \xAB le forfait \xBB, \xAB la facture \xBB,
+    \xAB le pr\xE9l\xE8vement \xBB, \xAB l'espace client \xBB, \xAB un technicien
+    \xBB. Orange s'\xE9crit avec une majuscule."
+  textRules:
+  - from: "bo\xEEte Orange"
+    to: box Orange
+  - from: boite Orange
+    to: box Orange
+  - from: "bo\xEEte internet"
+    to: box internet
+  - from: boite internet
+    to: box internet
+  - from: "bo\xEEtier internet"
+    to: box internet
+  - from: "bo\xEEtier Orange"
+    to: box Orange
+  - from: "ma bo\xEEte"
+    to: ma box
+  - from: ma boite
+    to: ma box
+  - from: "la bo\xEEte"
+    to: la box
+  - from: la boite
+    to: la box
+  - from: live box
+    to: Livebox
+  - from: lifebox
+    to: Livebox
+  - from: chez orange
+    to: chez Orange
+  - from: d'orange
+    to: d'Orange
+  - from: service client orange
+    to: service client Orange
+  - from: conseiller orange
+    to: conseiller Orange
+  - from: wi-fi
+    to: wifi
+  - from: "d\xE9codeur t\xE9l\xE9"
+    to: "d\xE9codeur TV"
+  - from: box mail
+    to: "bo\xEEte mail"
+  - from: box vocale
+    to: "bo\xEEte vocale"
+  - from: box aux lettres
+    to: "bo\xEEte aux lettres"
+  speechRules:
+  - from: Livebox
+    to: "la\xEFve boxe"
+  - from: box
+    to: boxe
+  - from: 4G
+    to: quatre G
+  - from: 5G
+    to: cinq G
+  - from: eSIM
+    to: "\xE9-simme"
+  - from: SIM
+    to: simme
+  - from: ADSL
+    to: A D S L
+  - from: HDMI
+    to: H D M I
+  - from: TV
+    to: "t\xE9l\xE9"
 --- !u!1001 &1323687556
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -616,6 +1114,111 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 58045c22807506d409cae041d977d879, type: 3}
+--- !u!1 &1687021077
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1687021081}
+  - component: {fileID: 1687021080}
+  - component: {fileID: 1687021079}
+  - component: {fileID: 1687021078}
+  m_Layer: 0
+  m_Name: Ecran du jeu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1687021078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687021077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 053b597e81f219e478c5a2301ef83126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.UI.MonitorDisplay
+  viewCamera: {fileID: 628770133}
+  resolution: {x: 1920, y: 1200}
+--- !u!23 &1687021079
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687021077}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 268b976dab794b541b3ed6be86062bba, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1687021080
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687021077}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &1687021081
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687021077}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.000000030908623, y: -0.7071068, z: -0.7071068, w: 0.000000030908623}
+  m_LocalPosition: {x: 0, y: -0.00452, z: 0.0185}
+  m_LocalScale: {x: 0.0368, y: 0.023, z: 0.01}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1987529474}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1987529473
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -686,9 +1289,17 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0000c19b2acf32a4c804f666b7063245, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1687021081}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0000c19b2acf32a4c804f666b7063245, type: 3}
+--- !u!4 &1987529474 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0000c19b2acf32a4c804f666b7063245, type: 3}
+  m_PrefabInstance: {fileID: 1987529473}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1991304013
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -943,3 +1554,4 @@ SceneRoots:
   - {fileID: 1686521169}
   - {fileID: 857829738}
   - {fileID: 446557405}
+  - {fileID: 961033234}

@@ -28,6 +28,8 @@ namespace PMStudio.IA
         const int WavPollMilliseconds = 10;
 
         [SerializeField] ModelInstaller installer;
+        [Tooltip("Optionnel : corrige le vocabulaire et la prononciation des mots que Piper lit mal.")]
+        [SerializeField] Glossary glossary;
 
         public bool IsReady => _process != null && _failure == null;
 
@@ -123,7 +125,7 @@ namespace PMStudio.IA
         {
             if (!IsReady) return;
 
-            string speech = CleanForSpeech(text);
+            string speech = CleanForSpeech(glossary ? glossary.FixSpeech(text) : text);
             if (speech.Length == 0) return;
 
             var json = new StringBuilder("{\"text\":");

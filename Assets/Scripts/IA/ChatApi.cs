@@ -35,6 +35,11 @@ namespace PMStudio.IA
             _wavBase64 = wavBase64;
         }
 
+        public string Role => _role;
+        /// <summary>Le texte du message ; pour un message vocal, la consigne qui l'accompagne (souvent null).</summary>
+        public string Text => _text;
+        public bool IsVoice => _wavBase64 != null;
+
         public static ChatMessage FromText(string role, string text) => new ChatMessage(role, text, null);
 
         /// <param name="instruction">Consigne écrite envoyée avec l'audio, ou null.</param>

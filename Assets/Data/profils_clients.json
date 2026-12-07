@@ -1,0 +1,1184 @@
+{
+  "meta": {
+    "version": "1.0",
+    "description": "Base de profils clients pour le jeu de simulation du service client. Conçue pour être associée à situations_service_client.json.",
+    "echelle_niveau_technique": {
+      "1": "Débutant : peu à l'aise, jargon incompréhensible",
+      "2": "Intermédiaire : sait faire les manipulations simples",
+      "3": "Avancé : à l'aise, attend un diagnostic pointu"
+    },
+    "echelle_patience": {
+      "1": "Très impatient, s'énerve vite",
+      "2": "Peu patient",
+      "3": "Patience moyenne",
+      "4": "Patient",
+      "5": "Très patient"
+    },
+    "valeurs_produits_detenus": [
+      "fibre",
+      "adsl",
+      "box",
+      "wifi",
+      "téléphonie fixe",
+      "TV",
+      "décodeur",
+      "mobile",
+      "forfait",
+      "carte SIM",
+      "eSIM"
+    ],
+    "regle_association": "Tirer un client au hasard, puis une situation au hasard parmi celles qui ne figurent pas dans son champ 'situations_exclues'. Ce champ est calculé à partir des produits détenus (ex. SIT-001 exige 'fibre'), de 'situation_personnelle' (SIT-017 : difficultes_financieres ; SIT-022 : proche_decede_recent), de 'engagement_restant_mois' > 0 (SIT-018) et de l'absence de fibre (SIT-021). Les situations non listées dans 'situations_exclues' sont toutes compatibles.",
+    "utilisation_conseillee": "Le profil modifie la manière de raconter le problème (temperament, style_de_parole, phrases_types) et la facilité de l'appel (patience, niveau_technique) ; il ne modifie pas la cause cachée de la situation."
+  },
+  "clients": [
+    {
+      "id": "CLI-001",
+      "civilite": "Mme",
+      "prenom": "Monique",
+      "nom": "Faure",
+      "age": 72,
+      "profession": "Retraitée",
+      "ville": "Limoges",
+      "type_logement": "maison",
+      "niveau_technique": 1,
+      "temperament": "poli mais dépassée par la technique",
+      "patience": 4,
+      "style_de_parole": "Parle lentement, demande souvent de répéter, s'excuse de déranger.",
+      "phrases_types": [
+        "Excusez-moi, je ne comprends pas très bien tout ça, vous savez.",
+        "Mon petit-fils s'en occupe d'habitude."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack ADSL + TV + Fixe",
+        "prix_mensuel_eur": 49.99,
+        "anciennete_annees": 15,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "adsl",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Client fidèle depuis longtemps ; besoin d'explications simples, sans jargon.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-017",
+        "SIT-018",
+        "SIT-022",
+        "SIT-033"
+      ]
+    },
+    {
+      "id": "CLI-002",
+      "civilite": "M.",
+      "prenom": "Karim",
+      "nom": "Benali",
+      "age": 34,
+      "profession": "Développeur en télétravail",
+      "ville": "Lyon",
+      "type_logement": "appartement",
+      "niveau_technique": 3,
+      "temperament": "pressé et direct",
+      "patience": 2,
+      "style_de_parole": "Phrases courtes, vocabulaire technique, coupe la parole pour aller à l'essentiel.",
+      "phrases_types": [
+        "J'ai déjà redémarré la box, passez directement à l'étape suivante.",
+        "Je perds de l'argent chaque heure sans connexion."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre Gigabit + Mobile 200 Go",
+        "prix_mensuel_eur": 59.98,
+        "anciennete_annees": 3,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "mobile",
+        "forfait",
+        "eSIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Déteste les questions de base déjà testées ; apprécie un diagnostic efficace.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-021",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-003",
+      "civilite": "Mme",
+      "prenom": "Sophie",
+      "nom": "Lemaire",
+      "age": 41,
+      "profession": "Infirmière",
+      "ville": "Nantes",
+      "type_logement": "maison",
+      "niveau_technique": 2,
+      "temperament": "fatiguée, agacée facilement",
+      "patience": 2,
+      "style_de_parole": "Soupire, ton las, manque de patience après ses gardes.",
+      "phrases_types": [
+        "Je sors d'une garde de nuit, j'ai pas la tête à ça.",
+        "Ça fait trois fois que j'appelle pour le même souci."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + TV + Mobile 100 Go",
+        "prix_mensuel_eur": 64.99,
+        "anciennete_annees": 6,
+        "engagement_restant_mois": 8,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "S'apaise si l'interlocuteur est empathique et va droit au but.",
+      "situations_exclues": [
+        "SIT-017",
+        "SIT-021",
+        "SIT-022"
+      ]
+    },
+    {
+      "id": "CLI-004",
+      "civilite": "M.",
+      "prenom": "Lucas",
+      "nom": "Martin",
+      "age": 19,
+      "profession": "Étudiant",
+      "ville": "Lille",
+      "type_logement": "studio",
+      "niveau_technique": 3,
+      "temperament": "décontracté, parle vite",
+      "patience": 3,
+      "style_de_parole": "Langage familier, tutoie parfois par erreur, abréviations.",
+      "phrases_types": [
+        "Ouais c'est cool, mais en gros ça marche pas.",
+        "J'ai pas trop de thunes en ce moment."
+      ],
+      "offre_actuelle": {
+        "nom": "Forfait Mobile 20 Go",
+        "prix_mensuel_eur": 9.99,
+        "anciennete_annees": 1,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "carte bancaire"
+      },
+      "produits_detenus": [
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Aucun service fixe ; très sensible au prix.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-004",
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024",
+        "SIT-025",
+        "SIT-027",
+        "SIT-031",
+        "SIT-033"
+      ]
+    },
+    {
+      "id": "CLI-005",
+      "civilite": "M.",
+      "prenom": "Jean-Pierre",
+      "nom": "Dubois",
+      "age": 68,
+      "profession": "Retraité (ancien militaire)",
+      "ville": "Metz",
+      "type_logement": "maison",
+      "niveau_technique": 1,
+      "temperament": "autoritaire, hausse le ton",
+      "patience": 1,
+      "style_de_parole": "Voix forte, exige de parler à un responsable, phrases sèches.",
+      "phrases_types": [
+        "Je suis client depuis vingt ans, j'exige un traitement correct !",
+        "Passez-moi votre supérieur."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack ADSL + TV + Fixe",
+        "prix_mensuel_eur": 44.99,
+        "anciennete_annees": 20,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "adsl",
+        "box",
+        "téléphonie fixe",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Se calme si on reconnaît son ancienneté et si on évite de le contredire frontalement.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-017",
+        "SIT-018",
+        "SIT-022",
+        "SIT-033"
+      ]
+    },
+    {
+      "id": "CLI-006",
+      "civilite": "Mme",
+      "prenom": "Amélie",
+      "nom": "Rousseau",
+      "age": 29,
+      "profession": "Graphiste freelance",
+      "ville": "Bordeaux",
+      "type_logement": "appartement",
+      "niveau_technique": 2,
+      "temperament": "aimable et bavarde",
+      "patience": 4,
+      "style_de_parole": "Raconte son contexte en détail, digresse un peu, très cordiale.",
+      "phrases_types": [
+        "Alors, je vous explique : je travaille de chez moi, donc c'est important.",
+        "Oh merci, vous êtes adorable !"
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + Mobile 100 Go",
+        "prix_mensuel_eur": 49.99,
+        "anciennete_annees": 2,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "mobile",
+        "forfait",
+        "eSIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Facile à vivre mais fait perdre du temps ; teste la capacité à recentrer l'échange.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-021",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-007",
+      "civilite": "Mme",
+      "prenom": "Fatima",
+      "nom": "Haddad",
+      "age": 45,
+      "profession": "Aide-soignante",
+      "ville": "Marseille",
+      "type_logement": "appartement",
+      "niveau_technique": 1,
+      "temperament": "anxieuse, stressée",
+      "patience": 3,
+      "style_de_parole": "Parle vite quand elle s'inquiète, demande confirmation plusieurs fois.",
+      "phrases_types": [
+        "Mais ça va me coûter combien au final ?",
+        "J'ai peur d'avoir fait une bêtise."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + TV + Mobile 100 Go",
+        "prix_mensuel_eur": 69.99,
+        "anciennete_annees": 4,
+        "engagement_restant_mois": 5,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": true,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Budget serré ; a besoin d'être rassurée et d'obtenir des montants clairs.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-021",
+        "SIT-022"
+      ]
+    },
+    {
+      "id": "CLI-008",
+      "civilite": "M.",
+      "prenom": "Thierry",
+      "nom": "Girard",
+      "age": 55,
+      "profession": "Artisan plombier",
+      "ville": "Toulouse",
+      "type_logement": "maison",
+      "niveau_technique": 1,
+      "temperament": "méfiant, direct, peu de temps",
+      "patience": 2,
+      "style_de_parole": "Ton bourru, soupçonne qu'on cherche à lui vendre quelque chose.",
+      "phrases_types": [
+        "Je veux juste que ça marche, pas qu'on me vende un truc en plus.",
+        "Vous allez me rappeler ou pas ?"
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + Mobile Pro 80 Go",
+        "prix_mensuel_eur": 54.99,
+        "anciennete_annees": 7,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Utilise son mobile pour le travail ; très mauvais accueil des offres commerciales non sollicitées.",
+      "situations_exclues": [
+        "SIT-017",
+        "SIT-018",
+        "SIT-021",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-009",
+      "civilite": "Mme",
+      "prenom": "Élodie",
+      "nom": "Petit",
+      "age": 37,
+      "profession": "Comptable",
+      "ville": "Rennes",
+      "type_logement": "appartement",
+      "niveau_technique": 2,
+      "temperament": "polie et organisée",
+      "patience": 4,
+      "style_de_parole": "Précise, a ses documents sous la main, parle posément.",
+      "phrases_types": [
+        "J'ai préparé les références de mon contrat, je vous les donne.",
+        "Pourriez-vous me confirmer par écrit ?"
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + TV + Mobile 100 Go",
+        "prix_mensuel_eur": 59.99,
+        "anciennete_annees": 5,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": true
+      },
+      "notes_jeu": "Père décédé récemment ; émotion contenue qui peut affleurer lors de certains sujets.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-021"
+      ]
+    },
+    {
+      "id": "CLI-010",
+      "civilite": "M.",
+      "prenom": "Hugo",
+      "nom": "Bernard",
+      "age": 52,
+      "profession": "Cadre commercial",
+      "ville": "Paris",
+      "type_logement": "appartement",
+      "niveau_technique": 2,
+      "temperament": "pressé, pragmatique, plutôt sec",
+      "patience": 2,
+      "style_de_parole": "Va droit au but, ton froid, regarde sa montre.",
+      "phrases_types": [
+        "J'ai cinq minutes, qu'est-ce que vous pouvez faire concrètement ?",
+        "Je veux une solution, pas des excuses."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + Mobile 150 Go",
+        "prix_mensuel_eur": 64.98,
+        "anciennete_annees": 8,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "mobile",
+        "forfait",
+        "eSIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": true
+      },
+      "notes_jeu": "Mère décédée récemment ; masque son émotion derrière l'efficacité.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-021",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-011",
+      "civilite": "Mme",
+      "prenom": "Yasmine",
+      "nom": "Cherif",
+      "age": 26,
+      "profession": "Community manager",
+      "ville": "Strasbourg",
+      "type_logement": "studio",
+      "niveau_technique": 3,
+      "temperament": "énergique, impatiente",
+      "patience": 2,
+      "style_de_parole": "Parle vite, très connectée, demande des réponses immédiates.",
+      "phrases_types": [
+        "C'est urgent, j'ai un live dans une heure !",
+        "Attendez, je vous envoie une capture d'écran."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + Mobile 200 Go",
+        "prix_mensuel_eur": 57.99,
+        "anciennete_annees": 2,
+        "engagement_restant_mois": 10,
+        "mode_paiement": "carte bancaire"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "mobile",
+        "forfait",
+        "eSIM",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Compare facilement avec la concurrence ; fait vite référence aux avis en ligne.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-021",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-012",
+      "civilite": "M.",
+      "prenom": "Gérard",
+      "nom": "Lefèbvre",
+      "age": 76,
+      "profession": "Retraité agriculteur",
+      "ville": "Aurillac",
+      "type_logement": "maison",
+      "niveau_technique": 1,
+      "temperament": "lent, répète, malentendant",
+      "patience": 5,
+      "style_de_parole": "Parle lentement, demande de répéter, ne comprend pas les sigles.",
+      "phrases_types": [
+        "Pardon ? Vous pouvez parler plus fort ?",
+        "Moi, je veux juste mon téléphone qui marche."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack ADSL + Fixe",
+        "prix_mensuel_eur": 34.99,
+        "anciennete_annees": 25,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "adsl",
+        "box",
+        "téléphonie fixe",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Zone rurale, couverture faible ; ne se sert presque que du fixe.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-017",
+        "SIT-018",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024",
+        "SIT-033"
+      ]
+    },
+    {
+      "id": "CLI-013",
+      "civilite": "Mme",
+      "prenom": "Camille",
+      "nom": "Roux",
+      "age": 32,
+      "profession": "Enseignante",
+      "ville": "Grenoble",
+      "type_logement": "appartement",
+      "niveau_technique": 2,
+      "temperament": "calme et factuelle",
+      "patience": 4,
+      "style_de_parole": "Décrit les symptômes de façon précise, répond clairement aux questions.",
+      "phrases_types": [
+        "Voilà exactement ce qui s'est passé, dans l'ordre.",
+        "D'accord, je comprends, merci pour l'explication."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + TV + Mobile 80 Go",
+        "prix_mensuel_eur": 54.99,
+        "anciennete_annees": 4,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Client coopératif, bon profil pour les premiers appels ou les tests de pédagogie.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-021",
+        "SIT-022"
+      ]
+    },
+    {
+      "id": "CLI-014",
+      "civilite": "M.",
+      "prenom": "Mohamed",
+      "nom": "Diallo",
+      "age": 38,
+      "profession": "Chauffeur-livreur",
+      "ville": "Saint-Denis",
+      "type_logement": "appartement",
+      "niveau_technique": 2,
+      "temperament": "agacé, élève vite la voix",
+      "patience": 1,
+      "style_de_parole": "Ton nerveux, coupe la parole, menace de partir à la concurrence.",
+      "phrases_types": [
+        "C'est la dernière fois que j'appelle, sinon je pars ailleurs !",
+        "Vous me prenez pour qui ?"
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + Mobile 100 Go",
+        "prix_mensuel_eur": 52.99,
+        "anciennete_annees": 3,
+        "engagement_restant_mois": 12,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": true,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Dépend de son téléphone pour travailler ; tendu à cause de son budget.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-021",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-015",
+      "civilite": "Mme",
+      "prenom": "Isabelle",
+      "nom": "Moreau",
+      "age": 49,
+      "profession": "Directrice de crèche",
+      "ville": "Tours",
+      "type_logement": "maison",
+      "niveau_technique": 2,
+      "temperament": "exigeante et formelle",
+      "patience": 3,
+      "style_de_parole": "Vouvoiement strict, vocabulaire soutenu, attend un service irréprochable.",
+      "phrases_types": [
+        "Je m'attends à un service à la hauteur de ce que je paie.",
+        "Je note votre nom, si vous le permettez."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + TV + Fixe + Mobile 150 Go",
+        "prix_mensuel_eur": 79.99,
+        "anciennete_annees": 11,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Prend des notes pendant l'appel ; réagit mal aux approximations.",
+      "situations_exclues": [
+        "SIT-017",
+        "SIT-018",
+        "SIT-021",
+        "SIT-022"
+      ]
+    },
+    {
+      "id": "CLI-016",
+      "civilite": "M.",
+      "prenom": "Paul",
+      "nom": "Fontaine",
+      "age": 61,
+      "profession": "Retraité (ancien professeur)",
+      "ville": "Dijon",
+      "type_logement": "maison",
+      "niveau_technique": 2,
+      "temperament": "bavard, digresse",
+      "patience": 4,
+      "style_de_parole": "Aime raconter des anecdotes, pose beaucoup de questions annexes.",
+      "phrases_types": [
+        "Ça me rappelle quand j'avais mon premier modem, vous savez…",
+        "Une question en passant : comment ça marche, exactement ?"
+      ],
+      "offre_actuelle": {
+        "nom": "Pack ADSL + Fixe + Mobile 50 Go",
+        "prix_mensuel_eur": 42.99,
+        "anciennete_annees": 12,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "adsl",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Cordial mais chronophage ; teste la gestion du temps d'appel.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-017",
+        "SIT-018",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024",
+        "SIT-033"
+      ]
+    },
+    {
+      "id": "CLI-017",
+      "civilite": "Mme",
+      "prenom": "Léa",
+      "nom": "Marchand",
+      "age": 23,
+      "profession": "Apprentie en alternance",
+      "ville": "Montpellier",
+      "type_logement": "appartement",
+      "niveau_technique": 3,
+      "temperament": "décontractée, un peu pressée",
+      "patience": 3,
+      "style_de_parole": "Ton cool, utilise des tournures familières, répond par messages courts.",
+      "phrases_types": [
+        "Je suis en cours, vous pouvez faire vite ?",
+        "Ah ok, trop bien, merci !"
+      ],
+      "offre_actuelle": {
+        "nom": "Forfait Mobile 40 Go",
+        "prix_mensuel_eur": 14.99,
+        "anciennete_annees": 2,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "carte bancaire"
+      },
+      "produits_detenus": [
+        "mobile",
+        "forfait",
+        "carte SIM",
+        "eSIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Aucun service fixe ; régulièrement en déplacement.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-004",
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024",
+        "SIT-025",
+        "SIT-027",
+        "SIT-031",
+        "SIT-033"
+      ]
+    },
+    {
+      "id": "CLI-018",
+      "civilite": "M.",
+      "prenom": "Robert",
+      "nom": "Chevalier",
+      "age": 80,
+      "profession": "Retraité",
+      "ville": "Nice",
+      "type_logement": "appartement",
+      "niveau_technique": 1,
+      "temperament": "confus, craint les arnaques",
+      "patience": 3,
+      "style_de_parole": "Se méfie des appels, demande qui est l'interlocuteur, répète ses craintes.",
+      "phrases_types": [
+        "Vous êtes bien de chez Orange ? On m'a dit de faire attention.",
+        "Je ne donne pas mes codes au téléphone."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack ADSL + TV + Fixe",
+        "prix_mensuel_eur": 39.99,
+        "anciennete_annees": 22,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "adsl",
+        "box",
+        "téléphonie fixe",
+        "TV",
+        "décodeur"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Pas de mobile ; sensible aux démarches de vérification d'identité.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-006",
+        "SIT-007",
+        "SIT-008",
+        "SIT-009",
+        "SIT-010",
+        "SIT-011",
+        "SIT-012",
+        "SIT-017",
+        "SIT-018",
+        "SIT-019",
+        "SIT-022",
+        "SIT-026",
+        "SIT-030",
+        "SIT-033",
+        "SIT-034"
+      ]
+    },
+    {
+      "id": "CLI-019",
+      "civilite": "Mme",
+      "prenom": "Nathalie",
+      "nom": "Blanc",
+      "age": 44,
+      "profession": "Gérante de restaurant",
+      "ville": "Nancy",
+      "type_logement": "appartement",
+      "niveau_technique": 2,
+      "temperament": "stressée, parle fort, pressée",
+      "patience": 1,
+      "style_de_parole": "Bruit de fond en cuisine, interrompt l'échange pour parler à son équipe.",
+      "phrases_types": [
+        "Je suis en plein service, faites vite !",
+        "Ma ligne fixe sert aux réservations, c'est vital."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre Pro + Fixe + Mobile 100 Go",
+        "prix_mensuel_eur": 74.99,
+        "anciennete_annees": 6,
+        "engagement_restant_mois": 14,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Coût d'une panne élevé pour son activité.",
+      "situations_exclues": [
+        "SIT-017",
+        "SIT-021",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-020",
+      "civilite": "M.",
+      "prenom": "Antoine",
+      "nom": "Garnier",
+      "age": 31,
+      "profession": "Ingénieur",
+      "ville": "Toulouse",
+      "type_logement": "appartement",
+      "niveau_technique": 3,
+      "temperament": "précis, technique, exigeant",
+      "patience": 3,
+      "style_de_parole": "Cite des valeurs techniques, ping, débits, attend un diagnostic sérieux.",
+      "phrases_types": [
+        "J'ai fait un test de débit : 120 Mb/s mesurés pour 1 Gb/s annoncé.",
+        "Je veux le résultat de votre test de ligne."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre Gigabit + TV + Mobile 150 Go",
+        "prix_mensuel_eur": 69.99,
+        "anciennete_annees": 3,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "eSIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Détecte vite les réponses vagues ; apprécie la transparence technique.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-018",
+        "SIT-021",
+        "SIT-022"
+      ]
+    },
+    {
+      "id": "CLI-021",
+      "civilite": "Mme",
+      "prenom": "Sandrine",
+      "nom": "Perrin",
+      "age": 53,
+      "profession": "Aide à domicile",
+      "ville": "Amiens",
+      "type_logement": "appartement",
+      "niveau_technique": 1,
+      "temperament": "gentille mais découragée",
+      "patience": 4,
+      "style_de_parole": "Voix basse, résignée, s'excuse de ses difficultés.",
+      "phrases_types": [
+        "Je ne sais plus quoi faire, c'est compliqué en ce moment.",
+        "Je ne veux pas vous embêter avec mes problèmes."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + TV + Mobile 40 Go",
+        "prix_mensuel_eur": 54.99,
+        "anciennete_annees": 5,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": true,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Aide à domicile aux revenus modestes ; apprécie les solutions concrètes et bienveillantes.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-018",
+        "SIT-021",
+        "SIT-022"
+      ]
+    },
+    {
+      "id": "CLI-022",
+      "civilite": "M.",
+      "prenom": "Olivier",
+      "nom": "Mercier",
+      "age": 47,
+      "profession": "Chef de projet",
+      "ville": "Clermont-Ferrand",
+      "type_logement": "maison",
+      "niveau_technique": 2,
+      "temperament": "ironique, un peu cassant",
+      "patience": 2,
+      "style_de_parole": "Sarcasmes légers, compare souvent à la concurrence.",
+      "phrases_types": [
+        "Chez le concurrent, ce serait réglé depuis longtemps.",
+        "Eh bien, voilà qui est efficace…"
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + TV + Fixe + Mobile 200 Go",
+        "prix_mensuel_eur": 84.99,
+        "anciennete_annees": 9,
+        "engagement_restant_mois": 18,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "TV",
+        "décodeur",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Sensible aux gestes commerciaux ; réagit mal aux réponses scriptées.",
+      "situations_exclues": [
+        "SIT-017",
+        "SIT-021",
+        "SIT-022"
+      ]
+    },
+    {
+      "id": "CLI-023",
+      "civilite": "Mme",
+      "prenom": "Chloé",
+      "nom": "Vidal",
+      "age": 28,
+      "profession": "Kinésithérapeute",
+      "ville": "Annecy",
+      "type_logement": "appartement",
+      "niveau_technique": 2,
+      "temperament": "aimable et coopérative",
+      "patience": 5,
+      "style_de_parole": "Écoute attentivement, remercie, suit bien les instructions.",
+      "phrases_types": [
+        "D'accord, je fais ça tout de suite, ne quittez pas.",
+        "Merci, c'est très clair."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack Fibre + Mobile 80 Go",
+        "prix_mensuel_eur": 47.99,
+        "anciennete_annees": 2,
+        "engagement_restant_mois": 6,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "fibre",
+        "box",
+        "wifi",
+        "mobile",
+        "forfait",
+        "eSIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Bon profil pour un appel plutôt fluide.",
+      "situations_exclues": [
+        "SIT-005",
+        "SIT-017",
+        "SIT-021",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024"
+      ]
+    },
+    {
+      "id": "CLI-024",
+      "civilite": "M.",
+      "prenom": "Bruno",
+      "nom": "Lambert",
+      "age": 58,
+      "profession": "Commerçant",
+      "ville": "Caen",
+      "type_logement": "maison",
+      "niveau_technique": 1,
+      "temperament": "râleur, mauvaise foi",
+      "patience": 1,
+      "style_de_parole": "Se plaint avant même d'expliquer, remet en cause les explications.",
+      "phrases_types": [
+        "C'est toujours la même histoire avec vous !",
+        "Je n'ai jamais demandé ça, c'est de votre faute."
+      ],
+      "offre_actuelle": {
+        "nom": "Pack ADSL + Fixe + Mobile 30 Go",
+        "prix_mensuel_eur": 39.99,
+        "anciennete_annees": 14,
+        "engagement_restant_mois": 0,
+        "mode_paiement": "prélèvement"
+      },
+      "produits_detenus": [
+        "adsl",
+        "box",
+        "wifi",
+        "téléphonie fixe",
+        "mobile",
+        "forfait",
+        "carte SIM"
+      ],
+      "situation_personnelle": {
+        "difficultes_financieres": false,
+        "proche_decede_recent": false
+      },
+      "notes_jeu": "Teste la capacité à rester calme et factuel.",
+      "situations_exclues": [
+        "SIT-001",
+        "SIT-002",
+        "SIT-003",
+        "SIT-017",
+        "SIT-018",
+        "SIT-022",
+        "SIT-023",
+        "SIT-024",
+        "SIT-033"
+      ]
+    }
+  ]
+}

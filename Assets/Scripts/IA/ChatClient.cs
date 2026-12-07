@@ -10,10 +10,19 @@ namespace PMStudio.IA
     public class ChatClient : MonoBehaviour
     {
         [SerializeField] LlamaServer server;
+        [Tooltip("Optionnel : vocabulaire d'Orange ajouté aux consignes et corrections des réponses.")]
+        [SerializeField] Glossary glossary;
 
+        [Tooltip("Consigne utilisée seulement sans profil de client (voir CustomerProfiles), qui la remplace sinon.")]
         [SerializeField, TextArea(3, 8)]
         string systemPrompt =
-            "Tu es un assistant sympathique intégré dans un jeu vidéo. Réponds en français, de façon concise.";
+            "Tu joues un client d'Orange qui appelle le service client d'Orange. " +
+            "Le joueur est le conseiller Orange qui doit t'aider à résoudre ton problème ou répondre à tes questions. " +
+            "Reste toujours dans ton personnage : ne dis jamais que tu es une IA et ne joue jamais le rôle du conseiller. " +
+            "Tu parles au téléphone, en français : réponds par une à trois phrases courtes et naturelles, " +
+            "sans liste, sans emoji ni mise en forme, car ton texte est lu à voix haute. " +
+            "Tu appelles pour un problème plausible avec ta box, ta fibre, ta ligne fixe, ta TV, ton forfait mobile " +
+            "ou ta facture : garde le même jusqu'à la fin de l'appel.";
 
         [SerializeField, Range(0f, 2f)] float temperature = 0.7f;
         [SerializeField] int maxTokens = 512;
@@ -27,7 +36,9 @@ namespace PMStudio.IA
         [SerializeField, TextArea(2, 5)]
         string transcriptionPrompt =
             "Transcris mot pour mot ce que dit le joueur dans cet audio, avec la ponctuation. " +
-            "Le joueur parle à un personnage dans un jeu vidéo de fantasy. " +
+            "Le joueur est conseiller au service client d'Orange et parle au téléphone à un client " +
+            "qui l'appelle pour un problème ou une question sur sa box, sa fibre, sa ligne fixe, sa TV, " +
+            "son forfait mobile, sa carte SIM ou sa facture. " +
             "Réponds uniquement par la transcription, sans guillemets ni commentaire.";
         [Tooltip("Assez pour 30 s de parole.")]
         [SerializeField] int transcriptionMaxTokens = 256;
@@ -39,12 +50,44 @@ namespace PMStudio.IA
         // Le modèle n'a pas de mémoire propre : toute la conversation lui est renvoyée à chaque message.
         readonly List<ChatMessage> _history = new List<ChatMessage>();
 
-        void Awake() => ResetConversation();
+        // La consigne en cours : celle de l'Inspector, ou celle d'un profil de client.
+        string _activeSystemPrompt;
+
+        void Awake()
+        {
+            _activeSystemPrompt = systemPrompt;
+            ResetConversation();
+        }
 
         public void ResetConversation()
         {
             _history.Clear();
-            _history.Add(ChatMessage.FromText("system", systemPrompt));
+            string prompt = glossary ? glossary.AddVocabularyTo(_activeSystemPrompt) : _activeSystemPrompt;
+            _history.Add(ChatMessage.FromText("system", prompt));
+        }
+
+        /// <summary>
+        /// L'appel jusqu'ici, une réplique par ligne, sans la consigne du modèle :
+        /// c'est ce qu'un témoin de l'appel aurait entendu.
+        /// </summary>
+        public string BuildTranscript(string playerLabel, string customerLabel)
+        {
+            var text = new StringBuilder();
+            foreach (var message in _history)
+            {
+                if (message.Role == "system") continue;
+                string author = message.Role == "user" ? playerLabel : customerLabel;
+                string line = message.IsVoice ? "[message vocal non transcrit]" : message.Text;
+                text.Append(author).Append(" : ").AppendLine(line);
+            }
+            return text.ToString().TrimEnd();
+        }
+
+        /// <summary>Remplace la consigne du modèle et recommence la conversation.</summary>
+        public void SetSystemPrompt(string prompt)
+        {
+            _activeSystemPrompt = prompt;
+            ResetConversation();
         }
 
         /// <param name="onToken">Reçoit chaque morceau de texte dès qu'il arrive.</param>
@@ -88,6 +131,7 @@ namespace PMStudio.IA
                 yield break;
             }
 
+            if (glossary) transcript = glossary.FixText(transcript);
             onTranscript?.Invoke(transcript);
             var userMessage = ChatMessage.FromText("user", transcript);
             _history.Add(userMessage);
@@ -100,7 +144,7 @@ namespace PMStudio.IA
         {
             var body = new ChatRequest
             {
-                Messages = new[] { ChatMessage.FromWav("user", wav, transcriptionPrompt) },
+                Messages = new[] { ChatMessage.FromWav("user", wav, glossary ? glossary.AddVocabularyTo(transcriptionPrompt) : transcriptionPrompt) },
                 Stream = false,
                 Temperature = 0f,
                 MaxTokens = transcriptionMaxTokens
@@ -156,7 +200,11 @@ namespace PMStudio.IA
             }
 
             if (error == null)
-                _history.Add(ChatMessage.FromText("assistant", answer.ToString()));
+            {
+                // Corrigée dans l'historique aussi : le modèle ne doit pas relire et répéter ses propres fautes.
+                string text = answer.ToString();
+                _history.Add(ChatMessage.FromText("assistant", glossary ? glossary.FixText(text) : text));
+            }
             else
                 _history.Remove(userMessage);
 
