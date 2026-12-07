@@ -31,9 +31,11 @@ namespace PMStudio.IA
 
         public int Count => _profiles.Length;
         public bool HasProfile => _index >= 0;
-        /// <summary>Résumé d'une ligne pour la fenêtre de chat.</summary>
+        /// <summary>
+        /// Résumé d'une ligne pour la fenêtre de chat, que le joueur voit : rien de ce qui est réservé à l'IA.
+        /// </summary>
         public string CurrentSummary => HasProfile
-            ? $"{Current.FullName}, {Current.age} ans, {Current.temperament}"
+            ? $"{Current.FullName}, {Current.age} ans, {Current.City}"
             : "aucun profil";
 
         /// <summary>Le nom du client incarné (« Mme Monique Faure »), ou null sans profil.</summary>

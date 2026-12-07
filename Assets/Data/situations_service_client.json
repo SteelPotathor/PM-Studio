@@ -15,7 +15,7 @@
       "mixte": "L'assistant IA aide sur une partie de l'appel ; le diagnostic reste au conseiller.",
       "jugement_humain": "L'écoute, l'émotion ou la vérification priment ; l'assistant IA peut induire en erreur."
     },
-    "conditions": "Une situation n'est proposée qu'à un client qui détient tous ses 'produits_requis', aucun de ses 'produits_exclus', et qui remplit 'situation_personnelle_requise' et 'engagement_requis' s'ils sont présents. Ces règles reproduisent les champs 'situations_exclues' de profils_clients.json.",
+    "conditions": "Une situation n'est proposée qu'à un client qui détient tous ses 'produits_requis', aucun de ses 'produits_exclus', et qui remplit 'situation_personnelle_requise' et 'engagement_requis' s'ils sont présents. Elles s'appliquent aux champs 'produits', 'situation_personnelle' et 'engagement_restant_mois' de profils_clients.json.",
     "champs": {
       "motif_annonce": "Ce que le client dit en premier.",
       "cause_cachee": "La vraie cause. Le client ne la connaît pas ou ne la dit pas spontanément.",
