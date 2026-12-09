@@ -22,6 +22,7 @@ namespace PMStudio.Jeu
         const float CheckboxSize = 28f;
         const float ActionButtonWidth = 96f;
         const float ActionButtonHeight = 36f;
+        const float ItemHeight = 36f;
 
         [Tooltip("L'écran 3D où dessiner. Vide : toute la fenêtre du jeu.")]
         [SerializeField] MonitorDisplay display;
@@ -40,7 +41,7 @@ namespace PMStudio.Jeu
         readonly Dictionary<TechSheet, SheetProgress> _performed = new Dictionary<TechSheet, SheetProgress>();
 
         GUIStyle _panelStyle, _buttonStyle, _titleStyle, _themeStyle, _itemStyle, _textStyle, _hintStyle,
-                 _sheetTitleStyle, _stepStyle, _doneStyle, _currentStyle;
+                 _sheetTitleStyle, _stepStyle, _doneStyle, _currentStyle, _doneLabelStyle;
         Texture2D _titleBarTexture;
 
         /// <summary>Le joueur demande à l'assistant de suivre une autre fiche (son titre).</summary>
@@ -135,7 +136,8 @@ namespace PMStudio.Jeu
                 foreach (TechSheet sheet in theme)
                 {
                     string label = (sheet.titre == _recommended ? RecommendedMark : "•  ") + sheet.titre;
-                    if (GUILayout.Button(label, _itemStyle)) Open(sheet.titre);
+                    if (GUILayout.Button(label, _itemStyle, GUILayout.ExpandWidth(true), GUILayout.MinHeight(ItemHeight)))
+                        Open(sheet.titre);
                 }
                 GUILayout.Space(8);
             }
@@ -197,27 +199,31 @@ namespace PMStudio.Jeu
             string kind = step.Kind;
             string prefix = current ? "►  " : "";
             GUIStyle style = isChecked ? _doneStyle : current ? _currentStyle : _stepStyle;
-            clicked |= GUILayout.Button($"{prefix}<b>{kind} :</b> {step.Text}", style);
+            clicked |= GUILayout.Button($"{prefix}<b>{kind} :</b> {step.Text}", style, GUILayout.ExpandWidth(true));
             if (step.IsTool) DrawActionButton(sheet, index);
             GUILayout.EndHorizontal();
 
             if (clicked && !byAssistant) Manual(sheet).Toggle(index);
         }
 
-        // « Faire » : fait l'action pour de vrai (une seule fois par appel) ; « Fait » ensuite.
+        // « Faire » : fait l'action pour de vrai (une seule fois par appel) ; « ✓ Fait » ensuite.
+        // Hors appel, pas de bouton : jamais de bouton grisé, illisible sur l'orange.
         void DrawActionButton(TechSheet sheet, int index)
         {
             bool performed = _performed.TryGetValue(sheet, out SheetProgress done) && done.IsDone(index);
-            GUI.enabled = ActionsEnabled && !performed;
-            if (GUILayout.Button(performed ? "Fait" : "Faire", _buttonStyle,
-                                 GUILayout.Width(ActionButtonWidth), GUILayout.Height(ActionButtonHeight)))
+            if (performed)
+            {
+                GUILayout.Label("<b>✓ Fait</b>", _doneLabelStyle, GUILayout.Width(ActionButtonWidth), GUILayout.Height(ActionButtonHeight));
+                return;
+            }
+            if (!ActionsEnabled) return;
+            if (GUILayout.Button("Faire", _buttonStyle, GUILayout.Width(ActionButtonWidth), GUILayout.Height(ActionButtonHeight)))
             {
                 if (!_performed.TryGetValue(sheet, out done)) _performed[sheet] = done = new SheetProgress(sheet);
                 done.MarkDone(index);
                 Manual(sheet).MarkDone(index);
                 ActionDone?.Invoke(sheet, index);
             }
-            GUI.enabled = true;
         }
 
         void EnsureStyles()
@@ -227,24 +233,23 @@ namespace PMStudio.Jeu
             _panelStyle = DeskLayout.PanelStyle(panelTexture);
             _buttonStyle = DeskLayout.ButtonStyle(buttonTexture);
             _textStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, fontSize = 18 };
-            _textStyle.normal.textColor = Color.white;
+            DeskLayout.WhiteText(_textStyle);
             _hintStyle = new GUIStyle(_textStyle) { fontSize = 17 };
-            _hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
             _titleStyle = new GUIStyle(_textStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 20 };
-            _themeStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 19 };
-            _themeStyle.normal.textColor = new Color(1f, 0.7f, 0.35f);
+            _themeStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 20 };
             _sheetTitleStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 23 };
-            // Une ligne de la liste : du texte cliquable, éclairci au survol.
-            _itemStyle = new GUIStyle(_textStyle) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 4, 3, 3) };
-            _itemStyle.hover.textColor = new Color(1f, 0.82f, 0.55f);
-            _itemStyle.active.textColor = new Color(1f, 0.7f, 0.35f);
+            // Une ligne de la liste : toute la largeur est cliquable, et s'éclaire au survol.
+            _itemStyle = new GUIStyle(_textStyle) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 4, 6, 6) };
+            _itemStyle.hover.background = _itemStyle.active.background = DeskLayout.RowHover;
 
-            _stepStyle = new GUIStyle(_textStyle) { padding = new RectOffset(6, 4, 5, 5) };
-            _stepStyle.hover.textColor = new Color(1f, 0.9f, 0.75f);
+            _stepStyle = new GUIStyle(_textStyle) { padding = new RectOffset(6, 4, 6, 6) };
+            _stepStyle.hover.background = _stepStyle.active.background = DeskLayout.RowHover;
             _doneStyle = new GUIStyle(_stepStyle);
-            _doneStyle.normal.textColor = _doneStyle.hover.textColor = new Color(0.6f, 0.9f, 0.6f, 0.85f);
-            _currentStyle = new GUIStyle(_stepStyle) { fontSize = 19 };
-            _currentStyle.normal.textColor = _currentStyle.hover.textColor = new Color(1f, 0.72f, 0.35f);
+            // L'étape en cours : en gras sur un fond plus sombre, le texte reste blanc.
+            _currentStyle = new GUIStyle(_stepStyle) { fontSize = 19, fontStyle = FontStyle.Bold };
+            _currentStyle.normal.background = _currentStyle.hover.background = DeskLayout.RowSelected;
+
+            _doneLabelStyle = new GUIStyle(_textStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
 
             _titleBarTexture = DeskLayout.SolidTexture(DeskLayout.Orange);
         }

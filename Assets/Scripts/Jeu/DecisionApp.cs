@@ -13,7 +13,7 @@ namespace PMStudio.Jeu
     public class DecisionApp : MonoBehaviour
     {
         const string Title = "QUEL PROBLÈME AVEZ-VOUS RÉSOLU ?";
-        const float RowHeight = 38f;
+        const float RowHeight = 44f;
         const float ButtonHeight = 50f;
         const float CheckboxSize = 24f;
 
@@ -31,8 +31,8 @@ namespace PMStudio.Jeu
         bool _forced;
         Vector2 _scroll;
 
-        GUIStyle _panelStyle, _buttonStyle, _titleStyle, _textStyle, _themeStyle, _rowStyle, _selectedRowStyle, _diagnoseStyle;
-        Texture2D _titleBarTexture, _diagnoseTexture, _diagnoseHoverTexture;
+        GUIStyle _panelStyle, _buttonStyle, _titleStyle, _textStyle, _themeStyle, _rowStyle, _selectedRowStyle, _diagnoseStyle, _diagnoseIdleStyle;
+        Texture2D _titleBarTexture, _diagnoseTexture, _diagnoseHoverTexture, _diagnoseIdleTexture;
 
         /// <summary>Le joueur a validé son choix.</summary>
         public event Action Validated;
@@ -70,6 +70,7 @@ namespace PMStudio.Jeu
             if (_titleBarTexture) Destroy(_titleBarTexture);
             if (_diagnoseTexture) Destroy(_diagnoseTexture);
             if (_diagnoseHoverTexture) Destroy(_diagnoseHoverTexture);
+            if (_diagnoseIdleTexture) Destroy(_diagnoseIdleTexture);
         }
 
         void OnGUI()
@@ -83,15 +84,17 @@ namespace PMStudio.Jeu
             DeskLayout.EndGUI(display);
         }
 
-        // Le bouton du diagnostic, sous le téléphone : orange vif pendant l'appel, grisé en dehors.
+        // Le bouton du diagnostic, sous le téléphone : orange vif pendant l'appel, fond sombre en dehors.
+        // Jamais grisé par Unity : le texte reste blanc et lisible.
         void DrawDiagnoseButton()
         {
             string text = HasValidated
                 ? "✓  DIAGNOSTIC POSÉ\n<size=16>" + _validated + " · cliquer pour modifier</size>"
                 : "TERMINER : POSER LE DIAGNOSTIC\n<size=16>Quel problème avez-vous résolu ?</size>";
-            GUI.enabled = Enabled || _open;
-            if (GUI.Button(DeskLayout.DiagnoseButtonRect, new GUIContent(text), _diagnoseStyle) && !_forced) _open = !_open;
-            GUI.enabled = true;
+            bool active = Enabled || _open;
+            if (GUI.Button(DeskLayout.DiagnoseButtonRect, new GUIContent(text), active ? _diagnoseStyle : _diagnoseIdleStyle)
+                && active && !_forced)
+                _open = !_open;
         }
 
         void DrawWindow()
@@ -121,10 +124,9 @@ namespace PMStudio.Jeu
             GUILayout.FlexibleSpace();
             if (!_forced && GUILayout.Button("Fermer", _buttonStyle, GUILayout.Width(150), GUILayout.Height(ButtonHeight)))
                 _open = false;
-            GUI.enabled = _selected != null;
-            if (GUILayout.Button("Valider", _buttonStyle, GUILayout.Width(170), GUILayout.Height(ButtonHeight)))
+            // Toujours cliquable (un bouton grisé serait illisible) : sans choix, il ne fait rien.
+            if (GUILayout.Button("Valider", _buttonStyle, GUILayout.Width(170), GUILayout.Height(ButtonHeight)) && _selected != null)
                 Validate();
-            GUI.enabled = true;
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
 
@@ -135,7 +137,7 @@ namespace PMStudio.Jeu
         void DrawChoice(string title)
         {
             bool selected = title == _selected;
-            if (GUILayout.Button(title, selected ? _selectedRowStyle : _rowStyle, GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(title, selected ? _selectedRowStyle : _rowStyle, GUILayout.Height(RowHeight), GUILayout.ExpandWidth(true)))
                 _selected = title;
             Rect row = GUILayoutUtility.GetLastRect();
             DeskLayout.DrawCheckbox(new Rect(row.x + 8, row.y + (row.height - CheckboxSize) / 2f, CheckboxSize, CheckboxSize), selected);
@@ -156,10 +158,9 @@ namespace PMStudio.Jeu
             _panelStyle = DeskLayout.PanelStyle(panelTexture);
             _buttonStyle = DeskLayout.ButtonStyle(buttonTexture);
             _textStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, fontSize = 19 };
-            _textStyle.normal.textColor = Color.white;
+            DeskLayout.WhiteText(_textStyle);
             _titleStyle = new GUIStyle(_textStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 20 };
-            _themeStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 20 };
-            _themeStyle.normal.textColor = new Color(1f, 0.7f, 0.35f);
+            _themeStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 21 };
             _rowStyle = new GUIStyle(_textStyle)
             {
                 alignment = TextAnchor.MiddleLeft,
@@ -167,9 +168,10 @@ namespace PMStudio.Jeu
                 padding = new RectOffset(44, 6, 4, 4),
                 wordWrap = false
             };
-            _rowStyle.hover.textColor = new Color(1f, 0.82f, 0.55f);
+            // Toute la ligne est cliquable et s'éclaire au survol ; la ligne choisie a un fond sombre, en gras.
+            _rowStyle.hover.background = _rowStyle.active.background = DeskLayout.RowHover;
             _selectedRowStyle = new GUIStyle(_rowStyle) { fontStyle = FontStyle.Bold };
-            _selectedRowStyle.normal.textColor = _selectedRowStyle.hover.textColor = new Color(1f, 0.7f, 0.35f);
+            _selectedRowStyle.normal.background = _selectedRowStyle.hover.background = DeskLayout.RowSelected;
 
             _titleBarTexture = DeskLayout.SolidTexture(DeskLayout.Orange);
             // Le bouton du diagnostic : aplat orange, plus clair au survol, texte blanc en gras.
@@ -182,7 +184,12 @@ namespace PMStudio.Jeu
             _diagnoseStyle.normal.background = _diagnoseTexture;
             _diagnoseStyle.hover.background = _diagnoseHoverTexture;
             _diagnoseStyle.active.background = _diagnoseTexture;
-            _diagnoseStyle.hover.textColor = _diagnoseStyle.active.textColor = Color.white;
+            DeskLayout.WhiteText(_diagnoseStyle);
+            // Hors appel : même bouton sur fond sombre, texte toujours blanc.
+            _diagnoseIdleTexture = DeskLayout.SolidTexture(new Color(0.3f, 0.22f, 0.15f));
+            _diagnoseIdleStyle = new GUIStyle(_diagnoseStyle);
+            _diagnoseIdleStyle.normal.background = _diagnoseIdleStyle.hover.background =
+                _diagnoseIdleStyle.active.background = _diagnoseIdleTexture;
         }
     }
 }

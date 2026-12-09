@@ -191,11 +191,9 @@ namespace PMStudio.Jeu
             _panelStyle = DeskLayout.PanelStyle(panelTexture);
             _buttonStyle = DeskLayout.ButtonStyle(buttonTexture);
             _textStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, fontSize = 18 };
-            _textStyle.normal.textColor = Color.white;
+            DeskLayout.WhiteText(_textStyle);
             _hintStyle = new GUIStyle(_textStyle) { fontSize = 16 };
-            _hintStyle.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
-            _headingStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 17 };
-            _headingStyle.normal.textColor = new Color(1f, 0.7f, 0.35f);
+            _headingStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 18 };
             _titleStyle = new GUIStyle(_textStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 20 };
             _notesStyle = new GUIStyle(GUI.skin.textArea) { fontSize = 18, wordWrap = true };
 
@@ -203,8 +201,7 @@ namespace PMStudio.Jeu
             _boxTexture = DeskLayout.SolidTexture(new Color(0.84f, 0.44f, 0f, 0.35f));
             _boxStyle = new GUIStyle { padding = new RectOffset(14, 14, 10, 12), margin = new RectOffset(0, 0, 4, 4) };
             _boxStyle.normal.background = _boxTexture;
-            _boxLabelStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 15 };
-            _boxLabelStyle.normal.textColor = new Color(1f, 0.8f, 0.55f);
+            _boxLabelStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 16 };
             _boxTextStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold, fontSize = 21 };
 
             _titleBarTexture = DeskLayout.SolidTexture(DeskLayout.Orange);

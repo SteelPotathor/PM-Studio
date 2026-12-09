@@ -94,10 +94,9 @@ namespace PMStudio.UI
             // pour que la partie dessinée remplisse exactement la zone cliquable.
             if (buttonTexture) style.overflow = new RectOffset(18, 8, 18, 14);
             style.hover.background = style.normal.background;
-            style.hover.textColor = new Color(1f, 0.93f, 0.8f);
             style.active.background = style.normal.background;
-            style.active.textColor = new Color(0.85f, 0.85f, 0.85f);
-            return style;
+            // Texte blanc dans tous les états : lisible sur l'orange du bouton.
+            return WhiteText(style);
         }
 
         // Positions mesurées sur ChatboxIA.png, dont les bords ne sont pas étirés.
@@ -126,7 +125,21 @@ namespace PMStudio.UI
         /// </summary>
         public static void BlockClicks(Rect area) => GUI.Button(area, GUIContent.none, GUIStyle.none);
 
-        static Texture2D _white;
+        static Texture2D _white, _rowHover, _rowSelected;
+
+        /// <summary>Le texte d'un style en blanc pur, dans tous les états (normal, survol, clic, sélection).</summary>
+        public static GUIStyle WhiteText(GUIStyle style)
+        {
+            style.normal.textColor = style.hover.textColor = style.active.textColor = style.focused.textColor = Color.white;
+            style.onNormal.textColor = style.onHover.textColor = style.onActive.textColor = style.onFocused.textColor = Color.white;
+            return style;
+        }
+
+        /// <summary>Fond d'une ligne cliquable survolée : on voit toute la zone de clic.</summary>
+        public static Texture2D RowHover => _rowHover ? _rowHover : (_rowHover = SolidTexture(new Color(1f, 1f, 1f, 0.16f)));
+
+        /// <summary>Fond d'une ligne choisie ou en cours : plus sombre, le texte reste blanc.</summary>
+        public static Texture2D RowSelected => _rowSelected ? _rowSelected : (_rowSelected = SolidTexture(new Color(0f, 0f, 0f, 0.35f)));
         static GUIStyle _checkStyle;
 
         /// <summary>Un aplat blanc partagé, à teinter avec GUI.color.</summary>
