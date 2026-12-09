@@ -204,8 +204,18 @@ namespace PMStudio.Jeu
 
         void Start() => BackToIntro();
 
+        /// <summary>
+        /// Vrai si la partie en cours a disparu alors que le déroulé la croit en route. Arrive dans l'éditeur quand
+        /// les scripts sont recompilés pendant le jeu : Unity garde la phase mais vide la liste des appels.
+        /// </summary>
+        bool LostGame => _phase != Phase.Intro && (_calls.Count == 0 || _callIndex >= _calls.Count) &&
+                         _phase != Phase.Final && _phase != Phase.Survey && _phase != Phase.Thanks
+                         || (_phase == Phase.Final || _phase == Phase.Survey || _phase == Phase.Thanks) && _calls.Count == 0;
+
         void Update()
         {
+            // Partie perdue en route (scripts recompilés par l'éditeur pendant le jeu) : retour propre à l'accueil.
+            if (LostGame) BackToIntro();
             UpdateRingtone();
             if (_phase == Phase.InCall && _gauge != null)
             {

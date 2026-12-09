@@ -46,6 +46,7 @@ namespace PMStudio.Jeu
 
         void OnGUI()
         {
+            if (LostGame) BackToIntro();
             if (!ShowsOverlay) return;
 
             GUI.depth = DeskLayout.OverlayDepth;
