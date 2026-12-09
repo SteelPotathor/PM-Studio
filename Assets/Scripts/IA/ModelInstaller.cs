@@ -28,8 +28,6 @@ namespace PMStudio.IA
         const string TarGzExtension = ".tar.gz";
         const string ZipExtension = ".zip";
         const string TarPath = "/usr/bin/tar";
-        // Le modèle choisi par le joueur, gardé d'un lancement à l'autre (son identifiant : « 2B », « 4B »).
-        const string SelectedModelKey = "PMStudio.ModeleIA";
         const long DiskSpaceMarginBytes = 200L * 1024 * 1024;
         static readonly string[] VisualCppRuntimeFiles = { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };
 
@@ -41,11 +39,10 @@ namespace PMStudio.IA
             public long sizeBytes;
         }
 
-        /// <summary>Un modèle d'IA proposé au joueur sur l'écran d'accueil.</summary>
+        /// <summary>Un modèle d'IA que le jeu sait télécharger et charger.</summary>
         [Serializable]
         public class ModelOption
         {
-            [Tooltip("Identifiant gardé dans les préférences du joueur.")]
             public string id;
             public string label;
             public string description;
@@ -60,7 +57,16 @@ namespace PMStudio.IA
             public RemoteFile projector;
         }
 
-        [Header("Modèles proposés, du plus léger au plus précis")]
+        /// <summary>Le modèle à charger : imposé, ou choisi d'après la mémoire de la machine.</summary>
+        public enum ModelChoice { Automatique, Leger2B, Precis4B }
+
+        [Header("Modèle d'IA")]
+        [Tooltip("Automatique : le Précis si la machine a 16 Go de mémoire (et, sous Windows, une carte graphique de 8 Go), " +
+                 "sinon le Léger. Léger 2B / Précis 4B : imposé (première / dernière entrée de la liste Models). " +
+                 "Pris en compte au lancement du jeu ; le modèle manquant est téléchargé.")]
+        [SerializeField] ModelChoice modelChoice = ModelChoice.Automatique;
+
+        [Tooltip("Les modèles connus, du plus léger au plus précis.")]
         [SerializeField] ModelOption[] models =
         {
             new ModelOption
@@ -169,8 +175,7 @@ namespace PMStudio.IA
 
         // --- Le modèle choisi ----------------------------------------------------------------------
 
-        public ModelOption[] Models => models;
-        public int SelectedIndex { get; private set; }
+        int SelectedIndex { get; set; }
         ModelOption Selected => models[SelectedIndex];
 
         public string ModelName => Path.GetFileNameWithoutExtension(Selected.fileName);
@@ -180,7 +185,7 @@ namespace PMStudio.IA
         public bool IsProjectorInstalled => HasProjector && File.Exists(ProjectorPath);
 
         /// <summary>Le plus gros modèle dont la machine a la mémoire conseillée (la liste va du plus léger au plus précis).</summary>
-        public int RecommendedIndex()
+        int RecommendedIndex()
         {
             int memoryGb = Mathf.RoundToInt(SystemInfo.systemMemorySize / 1024f);
             int videoMemoryGb = Mathf.RoundToInt(SystemInfo.graphicsMemorySize / 1024f);
@@ -191,27 +196,6 @@ namespace PMStudio.IA
                 if (memoryGb >= models[i].recommendedMemoryGb && enoughVideoMemory) best = i;
             }
             return best;
-        }
-
-        /// <summary>Choisit le modèle à utiliser au prochain démarrage du serveur, et s'en souvient.</summary>
-        public void Select(int index)
-        {
-            SelectedIndex = Mathf.Clamp(index, 0, models.Length - 1);
-            PlayerPrefs.SetString(SelectedModelKey, Selected.id);
-            PlayerPrefs.Save();
-        }
-
-        public bool IsInstalled(int index) => File.Exists(ModelFile(models[index].fileName));
-
-        /// <summary>Ce qu'il reste à télécharger pour ce modèle, en Go.</summary>
-        public float DownloadGigabytes(int index)
-        {
-            ModelOption option = models[index];
-            long bytes = 0;
-            if (!File.Exists(ModelFile(option.fileName))) bytes += option.file.sizeBytes;
-            if (!string.IsNullOrEmpty(option.projectorFileName) && !File.Exists(ModelFile(option.projectorFileName)))
-                bytes += option.projector.sizeBytes;
-            return bytes / 1e9f;
         }
 
         // --- Les autres paquets ---------------------------------------------------------------------
@@ -259,18 +243,17 @@ namespace PMStudio.IA
             _dataFolder = Application.persistentDataPath;
             _streamingAssetsFolder = Application.streamingAssetsPath;
 
-            // Le choix du joueur s'il en a fait un, sinon le modèle conseillé pour cette machine.
-            string saved = PlayerPrefs.GetString(SelectedModelKey, "");
-            int savedIndex = Array.FindIndex(models, m => m.id == saved);
-            SelectedIndex = savedIndex >= 0 ? savedIndex : RecommendedIndex();
+            SelectedIndex = modelChoice == ModelChoice.Automatique ? RecommendedIndex()
+                          : modelChoice == ModelChoice.Leger2B ? 0 : models.Length - 1;
+            Debug.Log($"[IA] Modèle : {Selected.label} " +
+                      $"({(modelChoice == ModelChoice.Automatique ? "choix automatique selon la mémoire" : "imposé dans l'Inspector")}).");
         }
 
         // Sans cela, un téléchargement continuerait d'écrire sur le disque après la sortie du Play Mode.
         void OnDestroy() => Cancel();
 
         /// <summary>
-        /// Abandonne le téléchargement en cours (il reprendra où il s'est arrêté). À appeler après avoir arrêté
-        /// la coroutine qui l'attendait, par exemple quand le joueur change de modèle.
+        /// Abandonne le téléchargement en cours (il reprendra où il s'est arrêté au prochain lancement).
         /// </summary>
         public void Cancel()
         {

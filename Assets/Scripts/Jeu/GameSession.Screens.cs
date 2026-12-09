@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using PMStudio.IA;
 using PMStudio.UI;
 using UnityEngine;
 
@@ -30,7 +29,7 @@ namespace PMStudio.Jeu
 
         GUIStyle _overlayPanelStyle, _overlayButtonStyle, _overlayTitleStyle, _bodyStyle, _smallStyle, _headingStyle,
                  _verdictStyle, _statStyle, _answerStyle, _cellStyle, _starStyle,
-                 _goalRowStyle, _trapBoxStyle, _tableHeaderStyle, _tableRowStyle, _foldStyle, _arrowStyle, _selectedOptionStyle;
+                 _goalRowStyle, _trapBoxStyle, _tableHeaderStyle, _tableRowStyle, _foldStyle, _arrowStyle;
         Texture2D _overlayTitleBar, _dimTexture, _statTexture, _trapTexture, _headerTexture;
 
         void ResetSurvey()
@@ -105,10 +104,7 @@ namespace PMStudio.Jeu
                 "• Suivez la bonne fiche dans <b>Fiches techniques</b>, à droite.\n" +
                 "• Posez votre diagnostic avec le bouton orange, sous le téléphone, puis concluez poliment l'appel.\n" +
                 "• Avec l'assistant, surveillez l'<b>humeur</b> du client sur le téléphone.", _bodyStyle);
-            GUILayout.Space(16);
-
-            DrawModelChoice();
-            GUILayout.Space(16);
+            GUILayout.Space(20);
 
             GUILayout.Label("Choisissez votre niveau :", _headingStyle);
             GUILayout.BeginHorizontal();
@@ -122,35 +118,8 @@ namespace PMStudio.Jeu
             if (!chat.CanStartCall)
             {
                 GUILayout.Space(12);
-                string status = server ? server.DisplayStatus : "L'IA se prépare...";
-                GUILayout.Label($"<i>{status}</i>\nLe premier client appellera dès que l'IA sera prête.", _smallStyle);
+                GUILayout.Label("<i>L'IA se prépare : le premier client appellera dès qu'elle sera prête.</i>", _smallStyle);
             }
-        }
-
-        // Le modèle d'IA : léger pour les PC modestes, précis pour les PC récents. Le choix est gardé d'une
-        // partie à l'autre ; changer relance l'IA (et télécharge le modèle s'il manque).
-        void DrawModelChoice()
-        {
-            if (!installer || !server || installer.Models.Length < 2) return;
-
-            GUILayout.Label("Modèle d'IA :", _headingStyle);
-            int recommended = installer.RecommendedIndex();
-            GUILayout.BeginHorizontal();
-            for (int i = 0; i < installer.Models.Length; i++)
-            {
-                ModelInstaller.ModelOption option = installer.Models[i];
-                bool selected = i == installer.SelectedIndex;
-                float toDownload = installer.DownloadGigabytes(i);
-                string state = toDownload <= 0f ? "installé" : $"{toDownload:0.0} Go à télécharger";
-                string advice = i == recommended ? " · conseillé pour ce PC" : "";
-                string text = $"{(selected ? "✓  " : "")}{option.label}\n<size=15>{option.description}\n{state}{advice}</size>";
-
-                if (i > 0) GUILayout.Space(20);
-                if (GUILayout.Button(text, selected ? _selectedOptionStyle : _overlayButtonStyle, GUILayout.Height(ModelButtonHeight))
-                    && !selected)
-                    server.SwitchModel(i);
-            }
-            GUILayout.EndHorizontal();
         }
 
         // --- Intro du niveau, avant chaque appel -----------------------------------------------------
@@ -447,7 +416,6 @@ namespace PMStudio.Jeu
         const float TableRowHeight = 58f;
         const float GoalRowHeight = 56f;
         const float ReviewStatHeight = 90f;
-        const float ModelButtonHeight = 100f;
 
         void Cell(string text, float width) => GUILayout.Label(text, _cellStyle, GUILayout.Width(width));
 
@@ -563,9 +531,6 @@ namespace PMStudio.Jeu
 
             _overlayPanelStyle = DeskLayout.PanelStyle(panelTexture);
             _overlayButtonStyle = DeskLayout.ButtonStyle(buttonTexture);
-            // L'option choisie (modèle d'IA) : même bouton, texte orange.
-            _selectedOptionStyle = new GUIStyle(_overlayButtonStyle);
-            _selectedOptionStyle.normal.textColor = _selectedOptionStyle.hover.textColor = new Color(1f, 0.72f, 0.35f);
             _overlayButtonStyle.fontSize = 22;
             _bodyStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, fontSize = 21 };
             _bodyStyle.normal.textColor = Color.white;

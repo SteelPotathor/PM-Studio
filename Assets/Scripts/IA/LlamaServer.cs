@@ -62,39 +62,11 @@ namespace PMStudio.IA
         public bool SupportsAudio { get; private set; }
         public string ChatCompletionsUrl => BaseUrl + "/v1/chat/completions";
 
-        /// <summary>Ce qu'il faut afficher au joueur : la progression d'un téléchargement, sinon l'état du serveur.</summary>
-        public string DisplayStatus => installer && installer.IsBusy ? installer.Status : Status;
-
         string BaseUrl => $"http://127.0.0.1:{port}";
 
         Process _process;
-        Coroutine _boot;
 
-        void Start() => StartBoot();
-
-        void StartBoot() => _boot = StartCoroutine(BootThenForget());
-
-        IEnumerator BootThenForget()
-        {
-            yield return Boot();
-            _boot = null;
-        }
-
-        /// <summary>
-        /// Change de modèle (écran d'accueil) : arrête le serveur ou le téléchargement en cours, puis relance tout
-        /// avec le nouveau modèle, téléchargé s'il manque. Un téléchargement abandonné reprendra où il s'est arrêté.
-        /// </summary>
-        public void SwitchModel(int index)
-        {
-            if (installer == null || (index == installer.SelectedIndex && !HasFailed)) return;
-
-            if (_boot != null) StopCoroutine(_boot);
-            _boot = null;
-            installer.Cancel();
-            StopServer();
-            installer.Select(index);
-            StartBoot();
-        }
+        void Start() => StartCoroutine(Boot());
 
         // Le processus garde la VRAM tant qu'il tourne : il doit mourir avec le jeu et à la sortie du Play Mode.
         void OnApplicationQuit() => StopServer();
@@ -104,7 +76,7 @@ namespace PMStudio.IA
         public bool TryRetry()
         {
             if (!HasFailed) return false;
-            StartBoot();
+            StartCoroutine(Boot());
             return true;
         }
 
