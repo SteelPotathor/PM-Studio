@@ -26,6 +26,10 @@ namespace PMStudio.IA
             "ÉTAPE: <le numéro de l'étape de la liste que le conseiller vient de poser ou de faire, même avec d'autres mots, ou 0 si aucune>\n" +
             "TON: <aimable, neutre ou sec>";
 
+        const int MinAnalysisTokens = 32;
+        // Si le serveur ne répond plus, l'analyse est abandonnée : la partie continue sans elle.
+        const int AnalysisTimeoutSeconds = 20;
+
         static readonly Regex StepPattern = new Regex(@"[ÉE]TAPE\s*:\s*(\d+)", RegexOptions.IgnoreCase);
         static readonly Regex TonePattern = new Regex(@"TON\s*:\s*(\w+)", RegexOptions.IgnoreCase);
 
@@ -38,7 +42,7 @@ namespace PMStudio.IA
         [SerializeField] LlamaServer server;
         [SerializeField] Glossary glossary;
         [Tooltip("Assez pour les deux lignes de la réponse.")]
-        [SerializeField] int analysisMaxTokens = 20;
+        [SerializeField] int analysisMaxTokens = 32;
 
         public string OpeningTip => openingTip;
 
@@ -96,11 +100,13 @@ namespace PMStudio.IA
                 },
                 Stream = false,
                 Temperature = 0f,
-                MaxTokens = analysisMaxTokens
+                // Au moins 32 : une réponse coupée perdrait la ligne du ton.
+                MaxTokens = Mathf.Max(analysisMaxTokens, MinAnalysisTokens)
             };
 
             using (var request = ChatApi.CreatePost(server.ChatCompletionsUrl, body, new DownloadHandlerBuffer()))
             {
+                request.timeout = AnalysisTimeoutSeconds;
                 _request = request;
                 yield return request.SendWebRequest();
                 if (_request == request) _request = null;

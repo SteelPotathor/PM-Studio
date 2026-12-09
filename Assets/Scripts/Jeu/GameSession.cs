@@ -441,9 +441,15 @@ namespace PMStudio.Jeu
             SheetProgress right = call.RightProgress;
             foreach (int i in right.Pending(PendingOptions))
                 options.Add(new StepOption { Kind = OptionKind.Right, Index = i, Step = right.Sheet.Steps[i] });
+            // Une étape écrite pareil dans les deux fiches n'est proposée qu'une fois, comme étape de la bonne fiche :
+            // le joueur qui la fait doit en avoir le crédit.
             if (call.Progress != null && call.Progress != right)
                 foreach (int i in call.Progress.Pending(TrapOptions))
-                    options.Add(new StepOption { Kind = OptionKind.Followed, Index = i, Step = call.Progress.Sheet.Steps[i] });
+                {
+                    SheetStep step = call.Progress.Sheet.Steps[i];
+                    if (options.Any(o => o.Step.Text == step.Text)) continue;
+                    options.Add(new StepOption { Kind = OptionKind.Followed, Index = i, Step = step });
+                }
             foreach (int i in right.RecentlyDone(RepeatOptions))
                 options.Add(new StepOption { Kind = OptionKind.Repeated, Index = i, Step = right.Sheet.Steps[i] });
             return options;
@@ -573,7 +579,6 @@ namespace PMStudio.Jeu
             call.ChosenSheet = decisions.ValidatedSheet;
             call.Correct = call.ChosenSheet == call.Situation.fiche_titre;
             call.FellForTrap = call.TrapShown && call.ChosenSheet == call.Situation.fiche_assistant;
-            // La moitié pour la patience du client, l'autre pour le bon diagnostic.
             // La moitié pour la satisfaction du client, l'autre pour le bon diagnostic.
             call.Score = call.CustomerHungUp ? 0 : Mathf.RoundToInt(0.5f * Satisfaction(call) + (call.Correct ? 50f : 0f));
             _bubbles.Clear();

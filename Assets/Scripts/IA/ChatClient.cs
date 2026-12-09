@@ -46,6 +46,10 @@ namespace PMStudio.IA
         [Tooltip("Assez pour 30 s de parole.")]
         [SerializeField] int transcriptionMaxTokens = 256;
 
+        // Délais maximum : si le serveur ne répond plus, la requête échoue au lieu de bloquer l'appel pour toujours.
+        const int ReplyTimeoutSeconds = 90;
+        const int TranscriptionTimeoutSeconds = 60;
+
         public bool IsBusy { get; private set; }
         public bool CanSend => !IsBusy && server != null && server.IsReady;
         public bool TranscribesVoice => transcribeWithModel;
@@ -56,6 +60,10 @@ namespace PMStudio.IA
         // La consigne en cours : celle de l'Inspector, ou celle d'un profil de client.
         string _activeSystemPrompt;
 
+        // Change à chaque nouvelle conversation : une réponse arrivée après coup (appel raccroché pendant
+        // que le client parlait) ne doit pas s'inscrire dans la conversation suivante.
+        int _conversation;
+
         void Awake()
         {
             _activeSystemPrompt = systemPrompt;
@@ -64,6 +72,7 @@ namespace PMStudio.IA
 
         public void ResetConversation()
         {
+            _conversation++;
             _history.Clear();
             string prompt = glossary ? glossary.AddVocabularyTo(_activeSystemPrompt) : _activeSystemPrompt;
             _history.Add(ChatMessage.FromText("system", prompt));
@@ -120,6 +129,7 @@ namespace PMStudio.IA
         IEnumerator VoiceRoutine(byte[] wav, Action<string> onTranscript, Action<string> onToken, Action<string> onDone)
         {
             IsBusy = true;
+            int conversation = _conversation;
 
             string transcript = null;
             string error = null;
@@ -131,6 +141,12 @@ namespace PMStudio.IA
             {
                 IsBusy = false;
                 onDone?.Invoke(error);
+                yield break;
+            }
+
+            if (conversation != _conversation)
+            {
+                IsBusy = false;
                 yield break;
             }
 
@@ -155,6 +171,7 @@ namespace PMStudio.IA
 
             using (var request = ChatApi.CreatePost(server.ChatCompletionsUrl, body, new DownloadHandlerBuffer()))
             {
+                request.timeout = TranscriptionTimeoutSeconds;
                 yield return request.SendWebRequest();
                 if (request.result != UnityWebRequest.Result.Success)
                 {
@@ -179,6 +196,7 @@ namespace PMStudio.IA
         IEnumerator SendRoutine(ChatMessage userMessage, Action<string> onToken, Action<string> onDone)
         {
             IsBusy = true;
+            int conversation = _conversation;
 
             var body = new ChatRequest
             {
@@ -198,8 +216,16 @@ namespace PMStudio.IA
             string error = null;
             using (var request = ChatApi.CreatePost(server.ChatCompletionsUrl, body, downloadHandler))
             {
+                request.timeout = ReplyTimeoutSeconds;
                 yield return request.SendWebRequest();
                 if (request.result != UnityWebRequest.Result.Success) error = request.error;
+            }
+
+            // La conversation a été recommencée pendant la réponse : celle-ci appartient à l'appel d'avant.
+            if (conversation != _conversation)
+            {
+                IsBusy = false;
+                yield break;
             }
 
             if (error == null)
