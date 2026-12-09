@@ -502,7 +502,17 @@ namespace PMStudio.Jeu
                           GUILayout.Height(height), GUILayout.ExpandWidth(true));
         }
 
-        // Trois étoiles dessinées avec le caractère ★ : orange si gagnées, pâles sinon ; un tiret si pas évalué.
+        // Trois étoiles dessinées avec le caractère ★, cernées de noir pour se détacher du fond orange :
+        // blanches si gagnées, sombres sinon ; un tiret si l'objectif n'est pas évalué.
+        const string StarEarned = "<color=#FFFFFF>★</color>";
+        const string StarMissed = "<color=#3A2614>★</color>";
+        const string StarOutline = "<color=#000000>★</color>";
+        static readonly Vector2[] OutlineOffsets =
+        {
+            new Vector2(-1f, -1f), new Vector2(0f, -1f), new Vector2(1f, -1f), new Vector2(-1f, 0f),
+            new Vector2(1f, 0f), new Vector2(-1f, 1f), new Vector2(0f, 1f), new Vector2(1f, 1f)
+        };
+
         void DrawStars(int stars, float size)
         {
             if (stars < 0)
@@ -510,11 +520,16 @@ namespace PMStudio.Jeu
                 GUILayout.Label("—", _cellStyle, GUILayout.Width(size * 3f + 8f), GUILayout.Height(size));
                 return;
             }
+            _starStyle.fontSize = Mathf.RoundToInt(size * 0.95f);
+            // Épaisseur du contour : proportionnelle à la taille, au moins 2 px.
+            float outline = Mathf.Max(2f, size * 0.08f);
             for (int i = 0; i < 3; i++)
             {
                 Rect r = GUILayoutUtility.GetRect(size, size, GUILayout.Width(size), GUILayout.Height(size));
-                _starStyle.fontSize = Mathf.RoundToInt(size * 0.95f);
-                GUI.Label(r, i < stars ? "<color=#FFB35A>★</color>" : "<color=#FFFFFF33>★</color>", _starStyle);
+                // Le contour : la même étoile en noir, décalée dans les huit directions, puis l'étoile par-dessus.
+                foreach (Vector2 offset in OutlineOffsets)
+                    GUI.Label(new Rect(r.x + offset.x * outline, r.y + offset.y * outline, r.width, r.height), StarOutline, _starStyle);
+                GUI.Label(r, i < stars ? StarEarned : StarMissed, _starStyle);
             }
         }
 

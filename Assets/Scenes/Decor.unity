@@ -644,7 +644,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4172f1a5d27e59b448a15c0e2eedb3b3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.ModelInstaller
-  modelChoice: 1
+  modelChoice: 2
   models:
   - id: 2B
     label: "L\xE9ger \xB7 2 milliards"
