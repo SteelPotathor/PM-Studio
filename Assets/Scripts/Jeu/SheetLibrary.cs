@@ -20,6 +20,8 @@ namespace PMStudio.Jeu
         const string RecommendedMark = "★ ";
         const float ButtonHeight = 42f;
         const float CheckboxSize = 28f;
+        const float ActionButtonWidth = 96f;
+        const float ActionButtonHeight = 36f;
 
         [Tooltip("L'écran 3D où dessiner. Vide : toute la fenêtre du jeu.")]
         [SerializeField] MonitorDisplay display;
@@ -34,6 +36,8 @@ namespace PMStudio.Jeu
         Vector2 _listScroll, _sheetScroll;
         // Les cases cochées à la main, fiche par fiche, pour l'appel en cours.
         readonly Dictionary<TechSheet, SheetProgress> _manual = new Dictionary<TechSheet, SheetProgress>();
+        // Les actions faites avec le bouton « Faire », fiche par fiche, pour l'appel en cours.
+        readonly Dictionary<TechSheet, SheetProgress> _performed = new Dictionary<TechSheet, SheetProgress>();
 
         GUIStyle _panelStyle, _buttonStyle, _titleStyle, _themeStyle, _itemStyle, _textStyle, _hintStyle,
                  _sheetTitleStyle, _stepStyle, _doneStyle, _currentStyle;
@@ -41,6 +45,15 @@ namespace PMStudio.Jeu
 
         /// <summary>Le joueur demande à l'assistant de suivre une autre fiche (son titre).</summary>
         public event Action<string> FollowRequested;
+
+        /// <summary>
+        /// Le joueur a fait une action de fiche (bouton « Faire » : un test à distance, une modification du dossier...).
+        /// Une action ne se fait pas en parlant au client : ce bouton est la seule façon de la faire.
+        /// </summary>
+        internal event Action<TechSheet, int> ActionDone;
+
+        /// <summary>Vrai pendant un appel : les boutons « Faire » répondent.</summary>
+        public bool ActionsEnabled { get; set; }
 
         /// <summary>L'avancement de la fiche suivie par l'assistant. Null : pas d'assistant dans cet appel.</summary>
         internal SheetProgress Progress { get; set; }
@@ -67,6 +80,8 @@ namespace PMStudio.Jeu
             _recommended = null;
             Progress = null;
             _manual.Clear();
+            _performed.Clear();
+            ActionsEnabled = false;
             _listScroll = Vector2.zero;
         }
 
@@ -162,7 +177,7 @@ namespace PMStudio.Jeu
                 ? "<b>Toutes les étapes sont cochées :</b> récapitulez, puis concluez l'appel."
                 : followed
                     ? "<i>L'assistant coche les étapes qu'il reconnaît. Cochez vous-même celles qu'il aurait manquées.</i>"
-                    : "<i>Cochez les étapes au fur et à mesure, pour savoir où vous en êtes.</i>", _hintStyle);
+                    : "<i>Cochez les étapes au fur et à mesure. Pour une action, cliquez sur « Faire ».</i>", _hintStyle);
             GUILayout.EndScrollView();
         }
 
@@ -179,13 +194,30 @@ namespace PMStudio.Jeu
             DeskLayout.DrawCheckbox(box, isChecked);
             bool clicked = GUI.Button(box, GUIContent.none, GUIStyle.none);
 
-            string kind = step.IsQuestion ? "Demander" : "Faire";
+            string kind = step.Kind;
             string prefix = current ? "►  " : "";
             GUIStyle style = isChecked ? _doneStyle : current ? _currentStyle : _stepStyle;
             clicked |= GUILayout.Button($"{prefix}<b>{kind} :</b> {step.Text}", style);
+            if (step.IsTool) DrawActionButton(sheet, index);
             GUILayout.EndHorizontal();
 
             if (clicked && !byAssistant) Manual(sheet).Toggle(index);
+        }
+
+        // « Faire » : fait l'action pour de vrai (une seule fois par appel) ; « Fait » ensuite.
+        void DrawActionButton(TechSheet sheet, int index)
+        {
+            bool performed = _performed.TryGetValue(sheet, out SheetProgress done) && done.IsDone(index);
+            GUI.enabled = ActionsEnabled && !performed;
+            if (GUILayout.Button(performed ? "Fait" : "Faire", _buttonStyle,
+                                 GUILayout.Width(ActionButtonWidth), GUILayout.Height(ActionButtonHeight)))
+            {
+                if (!_performed.TryGetValue(sheet, out done)) _performed[sheet] = done = new SheetProgress(sheet);
+                done.MarkDone(index);
+                Manual(sheet).MarkDone(index);
+                ActionDone?.Invoke(sheet, index);
+            }
+            GUI.enabled = true;
         }
 
         void EnsureStyles()

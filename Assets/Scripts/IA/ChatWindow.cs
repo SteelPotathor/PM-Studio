@@ -91,6 +91,12 @@ namespace PMStudio.IA
             if (voice) voice.Stop();
         }
 
+        /// <summary>Une action faite par le conseiller (bouton « Faire ») : le client l'apprend avec la réplique suivante.</summary>
+        public void NoteAdvisorAction(string action)
+        {
+            if (client) client.AddAdvisorAction(action);
+        }
+
         /// <summary>Une ligne en italique dans le chat, qui ne vient de personne (« Le client a raccroché »).</summary>
         public void AddSystemLine(string text)
         {

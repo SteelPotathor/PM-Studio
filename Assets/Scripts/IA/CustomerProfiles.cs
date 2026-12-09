@@ -48,6 +48,10 @@ namespace PMStudio.IA
             "Si le conseiller propose une solution qui ne correspond pas à la vraie cause, " +
             "fais ce qu'il dit puis réponds que ça n'a rien changé, ou dis que ça ne te convient pas. " +
             "Si on te demande de faire une manipulation, dis ce que tu fais et ce que tu vois.\n" +
+            "Une réplique qui commence par [Le conseiller a fait : ...] annonce une action que le conseiller a faite " +
+            "lui-même dans ses outils (un test à distance, une modification de ton dossier...) : tu ne la vois pas, " +
+            "réagis simplement à ce qu'il te dit ensuite. Si c'est une des choses que le bon conseiller doit faire, " +
+            "elle compte comme faite.\n" +
             "Ne dis pas que le problème est réglé tant que le conseiller n'a pas fait ou proposé ce qui règle la vraie cause. " +
             "Quand c'est le cas, dis-le et remercie-le, sans raccrocher : attends qu'il conclue.\n" +
             "Quand le conseiller conclut l'appel et prend congé, dis au revoir à ton tour, puis écris [FIN] tout à la fin " +

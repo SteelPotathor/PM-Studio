@@ -71,14 +71,41 @@ namespace PMStudio.Jeu
     }
 
     /// <summary>
-    /// Une étape d'une fiche : une question à poser au client, ou une chose à faire, et ce que l'assistant affiche
-    /// dans « Où on en est » une fois l'étape faite (écrit à l'avance dans situations.txt, après « | »).
+    /// Une étape d'une fiche, et ce que l'assistant affiche dans « Où on en est » une fois l'étape faite
+    /// (écrit à l'avance dans situations.txt, après « | »). Trois sortes d'étapes :
+    /// une question à poser au client ; une chose à dire au client (expliquer, proposer, rassurer...) ;
+    /// une action faite dans les outils du conseiller (lancer un test, vérifier la ligne...), avec le bouton « Faire ».
     /// </summary>
     class SheetStep
     {
+        // Les étapes qui commencent par ces verbes se font en parlant au client : pas de bouton « Faire ».
+        static readonly string[] SpokenVerbs =
+        {
+            "expliquer", "proposer", "conseiller", "lui conseiller", "rassurer", "guider", "indiquer", "présenter",
+            "informer", "prévenir", "communiquer", "rappeler", "donner", "faire preuve", "s'excuser", "écouter",
+            "respecter", "orienter"
+        };
+
         public string Text;
         public string Label;
         public bool IsQuestion;
+
+        /// <summary>Vrai pour une action faite dans les outils du conseiller (bouton « Faire »).</summary>
+        public bool IsTool => !IsQuestion && !IsSpoken;
+
+        /// <summary>Vrai pour une chose à dire au client : elle se fait en parlant, l'analyse la reconnaît.</summary>
+        public bool IsSpoken
+        {
+            get
+            {
+                if (IsQuestion) return false;
+                string text = Text.ToLowerInvariant();
+                return text.Contains("avec le client") || SpokenVerbs.Any(v => text.StartsWith(v));
+            }
+        }
+
+        /// <summary>Comment l'étape s'annonce dans la fiche : « Demander », « Au client » ou « Faire ».</summary>
+        public string Kind => IsQuestion ? "Demander" : IsSpoken ? "Au client" : "Faire";
     }
 
     /// <summary>

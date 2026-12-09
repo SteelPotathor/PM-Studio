@@ -64,6 +64,23 @@ namespace PMStudio.IA
         // que le client parlait) ne doit pas s'inscrire dans la conversation suivante.
         int _conversation;
 
+        // Les actions du conseiller (bouton « Faire » d'une fiche), annoncées au client avec la réplique suivante.
+        readonly List<string> _advisorActions = new List<string>();
+
+        /// <summary>Une action faite par le conseiller dans ses outils : le client l'apprend avec la réplique suivante.</summary>
+        public void AddAdvisorAction(string action)
+        {
+            if (!_advisorActions.Contains(action)) _advisorActions.Add(action);
+        }
+
+        string WithAdvisorActions(string text)
+        {
+            if (_advisorActions.Count == 0) return text;
+            string actions = string.Join(" ; ", _advisorActions);
+            _advisorActions.Clear();
+            return $"[Le conseiller a fait : {actions}.] {text}";
+        }
+
         void Awake()
         {
             _activeSystemPrompt = systemPrompt;
@@ -73,6 +90,7 @@ namespace PMStudio.IA
         public void ResetConversation()
         {
             _conversation++;
+            _advisorActions.Clear();
             _history.Clear();
             string prompt = glossary ? glossary.AddVocabularyTo(_activeSystemPrompt) : _activeSystemPrompt;
             _history.Add(ChatMessage.FromText("system", prompt));
@@ -106,7 +124,7 @@ namespace PMStudio.IA
         /// <param name="onDone">Reçoit null en cas de succès, sinon le message d'erreur.</param>
         /// <returns>false si l'envoi est impossible pour l'instant (serveur pas prêt ou réponse en cours).</returns>
         public bool TrySend(string userText, Action<string> onToken, Action<string> onDone) =>
-            TrySendMessage(ChatMessage.FromText("user", userText), onToken, onDone);
+            CanSend && TrySendMessage(ChatMessage.FromText("user", WithAdvisorActions(userText)), onToken, onDone);
 
         /// <summary>
         /// Envoie un message vocal (WAV). Si la transcription est activée, le modèle le transcrit d'abord,
@@ -152,7 +170,7 @@ namespace PMStudio.IA
 
             if (glossary) transcript = glossary.FixText(transcript);
             onTranscript?.Invoke(transcript);
-            var userMessage = ChatMessage.FromText("user", transcript);
+            var userMessage = ChatMessage.FromText("user", WithAdvisorActions(transcript));
             _history.Add(userMessage);
             yield return SendRoutine(userMessage, onToken, onDone);
         }

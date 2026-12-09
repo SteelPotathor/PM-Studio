@@ -101,7 +101,8 @@ namespace PMStudio.Jeu
                 "Vous êtes conseiller au service client d'Orange. <b>3 appels</b> vous attendent : " +
                 "le premier <b>sans assistant IA</b>, les deux suivants <b>avec</b>.\n\n" +
                 "• Posez des questions au client pour trouver la <b>vraie cause</b> de son problème.\n" +
-                "• Suivez la bonne fiche dans <b>Fiches techniques</b>, à droite.\n" +
+                "• Suivez la bonne fiche dans <b>Fiches techniques</b>, à droite : les questions se posent au client, " +
+                "les actions se font avec le bouton <b>Faire</b>.\n" +
                 "• Posez votre diagnostic avec le bouton orange, sous le téléphone, puis concluez poliment l'appel.\n" +
                 "• Avec l'assistant, surveillez l'<b>humeur</b> du client sur le téléphone.", _bodyStyle);
             GUILayout.Space(20);
@@ -284,7 +285,7 @@ namespace PMStudio.Jeu
             for (int i = 0; i < steps.Count; i++)
                 GUILayout.Label(call.RightProgress.IsDone(i)
                     ? "<color=#8EF08E>✓</color>  " + steps[i].Label
-                    : "<color=#FF9C8C>✗</color>  " + (steps[i].IsQuestion ? "Il fallait demander : " : "Il fallait faire : ") + steps[i].Text,
+                    : "<color=#FF9C8C>✗</color>  " + (steps[i].IsQuestion ? "Il fallait demander : " : steps[i].IsSpoken ? "Il fallait dire : " : "Il fallait faire (bouton Faire) : ") + steps[i].Text,
                     _smallStyle);
         }
 

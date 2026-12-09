@@ -644,16 +644,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4172f1a5d27e59b448a15c0e2eedb3b3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.ModelInstaller
-  modelFileName: gemma-4-E2B_q4_0-it.gguf
-  model:
-    url: https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B_q4_0-it.gguf
-    sha256: fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634
-    sizeBytes: 3349516256
-  projectorFileName: gemma-4-E2B-it-mmproj.gguf
-  projector:
-    url: https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B-it-mmproj.gguf
-    sha256: 021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14
-    sizeBytes: 986833664
+  modelChoice: 1
+  models:
+  - id: 2B
+    label: "L\xE9ger \xB7 2 milliards"
+    description: "PC portables, 8 Go de m\xE9moire"
+    recommendedMemoryGb: 0
+    recommendedVideoMemoryGb: 0
+    fileName: gemma-4-E2B_q4_0-it.gguf
+    file:
+      url: https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B_q4_0-it.gguf
+      sha256: fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634
+      sizeBytes: 3349516256
+    projectorFileName: gemma-4-E2B-it-mmproj.gguf
+    projector:
+      url: https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B-it-mmproj.gguf
+      sha256: 021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14
+      sizeBytes: 986833664
+  - id: 4B
+    label: "Pr\xE9cis \xB7 4 milliards"
+    description: 16 Go + carte graphique 8 Go, ou Mac 16 Go
+    recommendedMemoryGb: 16
+    recommendedVideoMemoryGb: 8
+    fileName: gemma-4-E4B_q4_0-it.gguf
+    file:
+      url: https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf
+      sha256: 676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee
+      sizeBytes: 5154941280
+    projectorFileName: gemma-4-E4B-it-mmproj.gguf
+    projector:
+      url: https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B-it-mmproj.gguf
+      sha256: 7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578
+      sizeBytes: 991552256
   piperVersion: piper 2023.11.14-2
   piperZip:
     url: https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip
@@ -674,6 +696,15 @@ MonoBehaviour:
     sha256: 8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6
     sizeBytes: 391443627
   visualCppRuntimeFolder: llama
+  macServerVersion: llama.cpp b12995
+  macServerAppleSilicon:
+    url: https://github.com/ggml-org/llama.cpp/releases/download/b12995/llama-b12995-bin-macos-arm64.tar.gz
+    sha256: 9edcc9f9ef6affd0f7d39f7999e4bc96c4cfc88e15a21c981a448788d697ea29
+    sizeBytes: 17067375
+  macServerIntel:
+    url: https://github.com/ggml-org/llama.cpp/releases/download/b12995/llama-b12995-bin-macos-x64.tar.gz
+    sha256: ce87bebcaf0cf66c1eda676aed0daa0b7acb4117accbf8e38c0cb4b32f507b09
+    sizeBytes: 12780561
 --- !u!114 &961033236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -860,8 +891,6 @@ MonoBehaviour:
   callerIcon: {fileID: 2800000, guid: b8387e9a9194e85469e095fc466af03b, type: 3}
   pickUpTexture: {fileID: 2800000, guid: d9842365fb526874797fbe59fde56c17, type: 3}
   hangUpTexture: {fileID: 2800000, guid: 09708d2da7ebc224f9d6e637fa1adb0e, type: 3}
-  gaugeBackground: {fileID: 2800000, guid: fc1d19befbf560e4bbabdd2e2cc8e1b8, type: 3}
-  gaugeFill: {fileID: 2800000, guid: a9348fd486347744c86a1d7e597b28fb, type: 3}
   moodTextures:
   - {fileID: 2800000, guid: b6bf466ced3b91c4f9ac40c9de31cf56, type: 3}
   - {fileID: 2800000, guid: 648d0cc68d0f0cb4eac0332ef0e49522, type: 3}
@@ -998,8 +1027,6 @@ MonoBehaviour:
   display: {fileID: 1687021078}
   panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
   buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
-  checkedTexture: {fileID: 0}
-  uncheckedTexture: {fileID: 0}
 --- !u!114 &961033246
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1022,15 +1049,7 @@ MonoBehaviour:
   situationsFile: {fileID: 4900000, guid: 43dd6f3b603727d49b02bb9c1b77c7de, type: 3}
   panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
   buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
-  logoTexture: {fileID: 2800000, guid: 52efe663e76bd6342b9df5600e490fae, type: 3}
-  thumbUpTexture: {fileID: 2800000, guid: 8b5d1df1215a93b42bf93a2f6b555447, type: 3}
-  thumbDownTexture: {fileID: 2800000, guid: e2003795d5db3f044a1a1573f582291e, type: 3}
-  starFullTexture: {fileID: 2800000, guid: f0072b568331c594bad882671a7074b5, type: 3}
-  starEmptyTexture: {fileID: 2800000, guid: 72826c9f4cfa7454ea77da8b7fe0e951, type: 3}
-  goalIcons:
-  - {fileID: 2800000, guid: 52c53312127b3044080aa9d19f92d04f, type: 3}
-  - {fileID: 2800000, guid: de75d12dda7eae74f896c2a449855b67, type: 3}
-  - {fileID: 2800000, guid: 1ebfca89c551eba4598308bbf29e08f4, type: 3}
+  logoTexture: {fileID: 0}
   ringtone: {fileID: 8300000, guid: 287e859c75d165848be0d03112afb5fe, type: 3}
   goodSound: {fileID: 0}
   badSound: {fileID: 0}
@@ -1054,11 +1073,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PMStudio.Jeu.DecisionApp
   display: {fileID: 1687021078}
-  iconTexture: {fileID: 2800000, guid: 0dad34997b901c240a0d70b7ea022d3a, type: 3}
   panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
   buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
-  checkedTexture: {fileID: 2800000, guid: 96a10157cd2b32841bb987be7a030b81, type: 3}
-  uncheckedTexture: {fileID: 2800000, guid: ea96219b3837e60408856534c1f4dde2, type: 3}
 --- !u!1001 &1323687556
 PrefabInstance:
   m_ObjectHideFlags: 0

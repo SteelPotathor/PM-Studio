@@ -152,7 +152,7 @@ namespace PMStudio.Jeu
                 SheetStep step = Progress.Sheet.Steps[index];
                 int number = index + 1;
                 label = (step.IsQuestion ? "PROCHAINE QUESTION" : "PROCHAINE ÉTAPE") + $"  ·  {number}/{Progress.Sheet.Steps.Count}";
-                text = step.Text;
+                text = step.IsTool ? step.Text + "\n<size=17>→ bouton « Faire » dans la fiche technique</size>" : step.Text;
                 why = step.IsQuestion
                     ? $"Pourquoi : cette question aide à reconnaître « {Progress.Sheet.titre} »."
                     : "Pourquoi : c'est l'étape suivante de la fiche, une fois la cause reconnue.";

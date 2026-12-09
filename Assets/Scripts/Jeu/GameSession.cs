@@ -180,7 +180,11 @@ namespace PMStudio.Jeu
                 chat.CustomerSaidGoodbye += OnCustomerSaidGoodbye;
             }
             if (decisions) decisions.Validated += OnDecisionsValidated;
-            if (sheets) sheets.FollowRequested += OnFollowRequested;
+            if (sheets)
+            {
+                sheets.FollowRequested += OnFollowRequested;
+                sheets.ActionDone += OnActionDone;
+            }
         }
 
         void OnDisable()
@@ -191,7 +195,11 @@ namespace PMStudio.Jeu
                 chat.CustomerSaidGoodbye -= OnCustomerSaidGoodbye;
             }
             if (decisions) decisions.Validated -= OnDecisionsValidated;
-            if (sheets) sheets.FollowRequested -= OnFollowRequested;
+            if (sheets)
+            {
+                sheets.FollowRequested -= OnFollowRequested;
+                sheets.ActionDone -= OnActionDone;
+            }
         }
 
         void Start() => BackToIntro();
@@ -359,6 +367,7 @@ namespace PMStudio.Jeu
             float baseSeconds = patienceBaseSeconds + patienceSecondsPerStep * call.RightProgress.Sheet.Steps.Count;
             _gauge = new PatienceGauge(profiles.CurrentPatience, baseSeconds, patienceSecondsPerPoint);
             decisions.Enabled = true;
+            sheets.ActionsEnabled = true;
             if (call.WithAssistant) assistant.SetOpening(coach.OpeningTip);
             _phase = Phase.InCall;
         }
@@ -373,6 +382,7 @@ namespace PMStudio.Jeu
 
         // Les raisons gardées pour le bilan.
         const string UsefulReason = "Vous avez posé une question utile au diagnostic.";
+        const string ActionReason = "Vous avez fait une action utile de la fiche.";
         const string KindReason = "Vous avez été aimable et rassurant avec le client.";
         const string RepeatedReason = "Vous avez reposé une question déjà posée.";
         const string CurtReason = "Votre ton a agacé le client.";
@@ -419,7 +429,7 @@ namespace PMStudio.Jeu
 
             if (call.WithAssistant) assistant.SetBusy(true);
             coach.AnalyzeReply(chat.LastPlayerText, chat.LastCustomerText,
-                options.Select(o => (o.Step.IsQuestion ? "Demander : " : "Faire : ") + o.Step.Text).ToList(),
+                options.Select(o => (o.Step.IsQuestion ? "Demander : " : o.Step.IsSpoken ? "Dire au client : " : "Faire : ") + o.Step.Text).ToList(),
                 onResult: (chosen, tone) =>
                 {
                     if (call != CurrentOrNull || !InCall) return;
@@ -502,6 +512,28 @@ namespace PMStudio.Jeu
             }
         }
 
+        // Le joueur a fait une action de fiche (bouton « Faire »). Le jeu la compte directement, sans passer par
+        // l'analyse : une action de la bonne fiche est une étape utile ; le client l'apprend à la réplique suivante.
+        void OnActionDone(TechSheet sheet, int index)
+        {
+            if (_phase != Phase.InCall) return;
+            CallRecord call = Current;
+            SheetStep step = sheet.Steps[index];
+            chat.AddSystemLine("Action faite : " + step.Text);
+            chat.NoteAdvisorAction(step.Text);
+
+            if (sheet == call.RightProgress.Sheet && !call.RightProgress.IsDone(index))
+            {
+                call.RightProgress.MarkDone(index);
+                call.GoodMoves.Add(ActionReason);
+                ShowBubble("+ Étape utile", true);
+                if (_gauge != null) _gauge.ApplyNote(1, patienceStepPerNote);
+                if (_effects && goodSound) _effects.PlayOneShot(goodSound, effectsVolume);
+            }
+            else if (call.Progress != null && sheet == call.Progress.Sheet)
+                call.Progress.MarkDone(index);
+        }
+
         void ShowBubble(string text, bool positive)
         {
             _bubbles.Add(new Bubble { Text = text, Positive = positive, ShownAt = Time.time });
@@ -556,6 +588,7 @@ namespace PMStudio.Jeu
             call.Duration = Time.time - call.StartTime;
             call.PatienceLeft = _gauge != null ? _gauge.Value : 0f;
             decisions.Enabled = false;
+            sheets.ActionsEnabled = false;
 
             if (decisions.HasValidated) ShowReview();
             else
