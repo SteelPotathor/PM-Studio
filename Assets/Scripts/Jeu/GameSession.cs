@@ -161,6 +161,10 @@ namespace PMStudio.Jeu
 
         void Awake()
         {
+            // Le serveur d'IA est sur le même objet : le retrouver si la scène n'a pas été réinstallée depuis.
+            if (!server) server = GetComponent<LlamaServer>();
+            if (!installer) installer = GetComponent<ModelInstaller>();
+
             if (situationsFile) _situations = SituationText.Parse(situationsFile.text, out _sheets);
             if (_situations.Length == 0)
                 Debug.LogWarning("GameSession : aucune situation lue (Assets/Data/situations.txt manquant ou vide).");
