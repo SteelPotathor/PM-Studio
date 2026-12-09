@@ -64,8 +64,22 @@ of a computer, in a 3D office.
   patience, technical level and Orange contract. The customer only gives details when asked.
 - 🎙️ **Voice chat**: hold the *Parler (maintenir)* button to speak; the AI transcribes the message, answers, and its answer is
   read aloud by a local voice (Piper), sentence by sentence while it is still being written.
-- 💡 **Advisor coach**: after each customer reply, a hint shows the current step of the call, the next question to
-  ask and what to do (welcome, qualify, diagnose, solve, close).
+- 🎯 **A game of 3 calls**: the first one without the AI assistant, the second with it, the third with an assistant
+  that makes one wrong suggestion on purpose. A banner shows the call number and whether the assistant is on.
+- 🧩 **35 situations** in 8 themes, in one text file (`Assets/Data/situations.txt`): each call draws a situation and a compatible customer. The customer only
+  gives details when asked the right question: the player has to find the real cause, not guess.
+- 🪪 **Customer card**, always on screen: who the customer is, their personality, their offer and equipment.
+- 📚 **Technical sheets**, always open: one sheet per cause, with the questions that identify it and the steps to follow.
+- 🤖 **AI assistant window** (calls 2 and 3): the sheet it recommends, where the call stands and the next question.
+  A *Mes notes* tab keeps handwritten notes.
+- 🗂️ **Decision software**: in the taskbar, the player picks the one problem they solved (a technical sheet) and
+  validates; validating does not hang up, the player closes the call politely.
+- ✅ **Step tracking**: the game, not the AI, recognises which step of the followed sheet each reply targets (keywords),
+  and tracks what is done (✓), so the assistant never asks the same question twice. The AI is only asked when no step matches. The player can also tick a step by hand, or make the assistant follow another sheet.
+- ⏳ **Patience gauge**: it empties over time (faster for an impatient customer) and moves with each reply of the
+  player, rated by simple rules (useful question, repeated question, kind or rude words). At zero, the customer hangs up.
+- 📊 **Feedback**: a review after each call (score, what had to be done, your decisions, what to remember, a few words
+  from the trainer), a final review comparing the calls without and with the assistant, then a short survey.
 - 📖 **Orange glossary**: the vocabulary of the operator (*box*, *Livebox*, *décodeur TV*...) is given to the model,
   and its mistakes are fixed in the text and in the pronunciation of the voice.
 - 🖥️ **3D office**: the interface is displayed on the computer screen of the office; the camera starts on the desk
@@ -156,9 +170,11 @@ of a computer, in a 3D office.
 *   **Customer**: the system prompt is built from the customer's profile (`Assets/Data/profils_clients.json`).
 
 ### 💡 Coach and glossary
-*   **Coach**: a separate request, which only sees the call transcript and the customer's contract (not the
-    customer's hidden instructions), returns the next step in three short lines. It follows a generic path for now,
-    to be replaced by the decision tree of each situation.
+*   **Step analysis**: after each customer reply, one tiny request (no history, temperature 0, ~20 tokens) gets the
+    advisor's last line, the customer's answer and a short numbered list of possible steps prepared by the game
+    (remaining steps of the right sheet, those of the trap sheet, the last steps done). The model answers
+    `ÉTAPE: n` and `TON: aimable/neutre/sec`; the game ticks the step, moves the patience gauge and keeps the reason
+    for the review. "Where we are" is the short label written after `|` on each step of `situations.txt`.
 *   **Glossary**: Orange's vocabulary is added to the prompts, then simple rules fix the text shown and kept in the
     history, and the words the voice mispronounces. Everything is editable in the Inspector.
 
@@ -175,7 +191,7 @@ of a computer, in a 3D office.
 ```
 Assets/
 ├── Art/UI/            # 2D interface: phone, chat window, notepad, buttons, wallpaper, logo
-├── Data/              # Customer profiles and service situations (JSON)
+├── Data/              # Customer profiles (JSON) and call situations (`situations.txt`)
 ├── Materials/ Models/ Shaders/ Textures/   # 3D office
 ├── Scenes/Decor.unity # The game scene
 ├── Scripts/
@@ -194,9 +210,9 @@ Assets/
 <!-- LIMITATIONS -->
 <h2 id="limitations"> :warning: Known Limitations</h2>
 
-- The coach follows a generic path; the decision tree of each situation is not modelled yet.
-- The AI picks its own problem from the customer's profile; the situations of `situations_service_client.json` are
-  not used by the game yet.
+- Almost all of the interface is drawn by code (gauge, check boxes, stars, buttons). The only new images are the
+  five mood faces in `Assets/Art/UI/Humeur*.png`; a game logo (`Assets/Art/UI/LogoJeu.png`) is optional.
+- The survey answers are only displayed, not saved.
 - The screen can only be clicked once the camera faces it (not during the camera move).
 - The notepad is cleared when the game is closed.
 - Windows 64 bits only.

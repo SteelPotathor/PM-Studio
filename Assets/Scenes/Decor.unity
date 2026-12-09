@@ -525,6 +525,10 @@ GameObject:
   - component: {fileID: 961033243}
   - component: {fileID: 961033242}
   - component: {fileID: 961033241}
+  - component: {fileID: 961033247}
+  - component: {fileID: 961033246}
+  - component: {fileID: 961033245}
+  - component: {fileID: 961033244}
   m_Layer: 0
   m_Name: IA
   m_TagString: Untagged
@@ -550,9 +554,9 @@ MonoBehaviour:
   recorder: {fileID: 961033236}
   voice: {fileID: 961033237}
   profiles: {fileID: 961033239}
-  coach: {fileID: 961033240}
   glossary: {fileID: 961033243}
   display: {fileID: 1687021078}
+  showTestControls: 0
   panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
   buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
   titleBarColor: {r: 0.8392157, g: 0.4392157, b: 0.003921569, a: 1}
@@ -585,7 +589,7 @@ MonoBehaviour:
   transcriptionPrompt: "Transcris mot pour mot ce que dit le joueur dans cet audio,
     avec la ponctuation. R\xE9ponds uniquement par la transcription, sans guillemets
     ni commentaire."
-  transcriptionMaxTokens: 256
+  transcriptionMaxTokens: 512
 --- !u!114 &961033233
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -602,7 +606,7 @@ MonoBehaviour:
   vulkanServerExe: llama/llama-server.exe
   allowCuda: 1
   port: 8089
-  contextSize: 4096
+  contextSize: 8192
   gpuLayers: 99
   allowReasoning: 0
   warmupPrompts:
@@ -831,43 +835,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18906ef8417cc344293dcecd62db894f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PMStudio.IA.OperatorCoach
-  server: {fileID: 961033233}
-  glossary: {fileID: 961033243}
   openingTip: "Pr\xE9sentez-vous (\xAB Service client Orange, [pr\xE9nom], bonjour
     \xBB), demandez le nom du client et le motif de son appel."
-  coachInstructions: "Tu es un formateur exp\xE9riment\xE9 du service client d'Orange.
-    Tu \xE9coutes l'appel d'un conseiller d\xE9butant et tu lui souffles la prochaine
-    \xE9tape pour r\xE9soudre le probl\xE8me du client au mieux.\n\nParcours \xE0
-    suivre, dans l'ordre :\n1. Accueil : se pr\xE9senter, identifier le client (nom,
-    num\xE9ro de ligne ou de contrat), \xE9couter le motif.\n2. Qualifier : quel
-    service est touch\xE9 (internet et box, TV, t\xE9l\xE9phone fixe, mobile, facture),
-    depuis quand, tout le temps ou par moments, et s'il y a eu un changement r\xE9cent
-    (orage, d\xE9m\xE9nagement, travaux, nouvel appareil, changement d'offre).\n3.
-    Diagnostiquer, selon le service :\n- Internet et box : couleur des voyants de
-    la box, red\xE9marrage (d\xE9brancher 30 secondes), c\xE2bles et prise fibre
-    bien branch\xE9s, panne sur tous les appareils ou un seul, en wifi seulement
-    ou aussi en c\xE2ble.\n- TV : internet fonctionne-t-il, message ou code d'erreur
-    \xE0 l'\xE9cran, red\xE9marrage du d\xE9codeur, c\xE2ble HDMI et source de la
-    t\xE9l\xE9.\n- T\xE9l\xE9phone fixe : tonalit\xE9 ou non, t\xE9l\xE9phone branch\xE9
-    sur la box, internet fonctionne-t-il.\n- Mobile : probl\xE8me partout ou \xE0
-    un endroit, red\xE9marrage, mode avion, carte SIM bien en place, donn\xE9es mobiles
-    activ\xE9es, forfait \xE9puis\xE9.\n- Facture : montant attendu et montant re\xE7u,
-    quelle ligne de la facture, hors forfait, changement d'offre r\xE9cent, proposer
-    un \xE9ch\xE9ancier si le client a du mal \xE0 payer.\n4. R\xE9soudre : guider
-    la manipulation pas \xE0 pas, sinon proposer un geste commercial, l'envoi de
-    mat\xE9riel ou un rendez-vous technicien. V\xE9rifier avec le client que tout
-    fonctionne.\n5. Conclure : r\xE9capituler la solution, demander s'il y a une
-    autre question, prendre cong\xE9 poliment.\n\nAdapte le conseil au client : avec
-    un client peu \xE0 l'aise en technique, des mots simples et une manipulation
-    \xE0 la fois ; avec un client \xE9nerv\xE9 ou press\xE9, d'abord reconna\xEEtre
-    son agacement, puis aller \xE0 l'essentiel. Ne passe pas \xE0 l'\xE9tape suivante
-    tant qu'une information utile de l'\xE9tape en cours manque.\n\nR\xE9ponds en
-    fran\xE7ais, en trois lignes au plus, exactement sous cette forme :\n\xC9tape
-    : <num\xE9ro et nom de l'\xE9tape en cours>\n\xC0 demander : <la prochaine question
-    \xE0 poser au client>\n\xC0 faire : <l'action ou l'attitude \xE0 adopter, en
-    une phrase>"
-  temperature: 0.3
-  maxTokens: 160
+  server: {fileID: 961033233}
+  glossary: {fileID: 961033243}
+  analysisMaxTokens: 20
 --- !u!114 &961033241
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -882,11 +854,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PMStudio.UI.CallPanel
   chat: {fileID: 961033231}
   profiles: {fileID: 961033239}
+  session: {fileID: 961033246}
   display: {fileID: 1687021078}
   panelTexture: {fileID: 2800000, guid: aa025a9891fbbbc45af93e6879e05b32, type: 3}
   callerIcon: {fileID: 2800000, guid: b8387e9a9194e85469e095fc466af03b, type: 3}
   pickUpTexture: {fileID: 2800000, guid: d9842365fb526874797fbe59fde56c17, type: 3}
   hangUpTexture: {fileID: 2800000, guid: 09708d2da7ebc224f9d6e637fa1adb0e, type: 3}
+  gaugeBackground: {fileID: 2800000, guid: fc1d19befbf560e4bbabdd2e2cc8e1b8, type: 3}
+  gaugeFill: {fileID: 2800000, guid: a9348fd486347744c86a1d7e597b28fb, type: 3}
+  moodTextures:
+  - {fileID: 2800000, guid: b6bf466ced3b91c4f9ac40c9de31cf56, type: 3}
+  - {fileID: 2800000, guid: 648d0cc68d0f0cb4eac0332ef0e49522, type: 3}
+  - {fileID: 2800000, guid: 6cdfc881df438434cb0830423b2e3537, type: 3}
+  - {fileID: 2800000, guid: e07c3284dde3ea049877fb09101c65d3, type: 3}
+  - {fileID: 2800000, guid: cab4745ad16e0b942ac5b0c2483ccbc8, type: 3}
   secondsBeforeNextCall: 3
 --- !u!114 &961033242
 MonoBehaviour:
@@ -901,6 +882,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PMStudio.UI.DeskScreen
   display: {fileID: 1687021078}
+  profiles: {fileID: 961033239}
+  session: {fileID: 961033246}
   wallpaper: {fileID: 2800000, guid: f8739a0ebd03d3a4599fb4011ab6d140, type: 3}
   notesTexture: {fileID: 2800000, guid: 722142b9245f24e45a4a73fcee980cc3, type: 3}
   notesLogo: {fileID: 2800000, guid: a0a174ec35416bf41845b1dd9b160844, type: 3}
@@ -984,6 +967,98 @@ MonoBehaviour:
     to: H D M I
   - from: TV
     to: "t\xE9l\xE9"
+--- !u!114 &961033244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f6eaf3ff3d6f3e4ab93e571a71d4326, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.Jeu.AssistantPanel
+  display: {fileID: 1687021078}
+  sheets: {fileID: 961033245}
+  panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
+  buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
+--- !u!114 &961033245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 344d3bba483f237409d569ce24c782d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.Jeu.SheetLibrary
+  display: {fileID: 1687021078}
+  panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
+  buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
+  checkedTexture: {fileID: 0}
+  uncheckedTexture: {fileID: 0}
+--- !u!114 &961033246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57d251c38f294e34f8d08f95c60dd481, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.Jeu.GameSession
+  chat: {fileID: 961033231}
+  profiles: {fileID: 961033239}
+  coach: {fileID: 961033240}
+  assistant: {fileID: 961033244}
+  sheets: {fileID: 961033245}
+  decisions: {fileID: 961033247}
+  display: {fileID: 1687021078}
+  situationsFile: {fileID: 4900000, guid: 43dd6f3b603727d49b02bb9c1b77c7de, type: 3}
+  panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
+  buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
+  logoTexture: {fileID: 2800000, guid: 52efe663e76bd6342b9df5600e490fae, type: 3}
+  thumbUpTexture: {fileID: 2800000, guid: 8b5d1df1215a93b42bf93a2f6b555447, type: 3}
+  thumbDownTexture: {fileID: 2800000, guid: e2003795d5db3f044a1a1573f582291e, type: 3}
+  starFullTexture: {fileID: 2800000, guid: f0072b568331c594bad882671a7074b5, type: 3}
+  starEmptyTexture: {fileID: 2800000, guid: 72826c9f4cfa7454ea77da8b7fe0e951, type: 3}
+  goalIcons:
+  - {fileID: 2800000, guid: 52c53312127b3044080aa9d19f92d04f, type: 3}
+  - {fileID: 2800000, guid: de75d12dda7eae74f896c2a449855b67, type: 3}
+  - {fileID: 2800000, guid: 1ebfca89c551eba4598308bbf29e08f4, type: 3}
+  ringtone: {fileID: 8300000, guid: 287e859c75d165848be0d03112afb5fe, type: 3}
+  goodSound: {fileID: 0}
+  badSound: {fileID: 0}
+  effectsVolume: 0.5
+  secondsBeforeCall: 3
+  secondsAfterGoodbye: 3
+  patienceBaseSeconds: 180
+  patienceSecondsPerPoint: 60
+  patienceSecondsPerStep: 20
+  patienceStepPerNote: 0.06
+--- !u!114 &961033247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961033230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ad53a02492e91548a9898ad5149f4c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PMStudio.Jeu.DecisionApp
+  display: {fileID: 1687021078}
+  iconTexture: {fileID: 2800000, guid: 0dad34997b901c240a0d70b7ea022d3a, type: 3}
+  panelTexture: {fileID: 2800000, guid: f00cacf0258f32a4e8172eaa450d8660, type: 3}
+  buttonTexture: {fileID: 2800000, guid: 0abffa9086662a2489c6495a2c17ecfb, type: 3}
+  checkedTexture: {fileID: 2800000, guid: 96a10157cd2b32841bb987be7a030b81, type: 3}
+  uncheckedTexture: {fileID: 2800000, guid: ea96219b3837e60408856534c1f4dde2, type: 3}
 --- !u!1001 &1323687556
 PrefabInstance:
   m_ObjectHideFlags: 0

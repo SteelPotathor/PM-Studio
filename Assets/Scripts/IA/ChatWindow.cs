@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using PMStudio.UI;
 using UnityEngine;
@@ -8,15 +9,21 @@ namespace PMStudio.IA
 {
     public class ChatWindow : MonoBehaviour
     {
-        const string Title = "CHAT AVEC LE CLIENT";
+        public const string DefaultTitle = "CHAT AVEC LE CLIENT";
         // Sans profil chargé, le client n'a pas de nom.
         const string DefaultCustomerName = "Client";
         const string PlayerName = "Moi";
         const string InputControlName = "input";
-        // Les rôles que le coach lit dans le transcript, plus clairs pour lui que « Moi » et « IA ».
+        // Les rôles lus dans le transcript par l'assistant et le juge, plus clairs que « Moi » et le nom du client.
         const string TranscriptPlayerLabel = "Conseiller";
         const string TranscriptCustomerLabel = "Client";
-        const string TipColor = "#4A2300";
+        // Le client écrit ce marqueur à la fin de sa dernière réplique, quand il dit au revoir (voir CustomerProfiles).
+        const string EndMarker = "[FIN]";
+        // Si le modèle oublie le marqueur, l'appel se termine aussi quand le client dit « au revoir »
+        // juste après que le conseiller a pris congé : un « au revoir » isolé ne coupe pas un appel en cours.
+        const string GoodbyeWords = "au revoir";
+        static readonly string[] PlayerClosingWords =
+            { "au revoir", "bonne journée", "bonne soirée", "bonne fin de journée", "à bientôt", "bonne continuation" };
         // Hauteur de la partie visible des boutons.
         const float ButtonHeight = 48f;
 
@@ -26,10 +33,11 @@ namespace PMStudio.IA
         [SerializeField] VoiceRecorder recorder;
         [SerializeField] VoiceSynthesizer voice;
         [SerializeField] CustomerProfiles profiles;
-        [SerializeField] OperatorCoach coach;
         [SerializeField] Glossary glossary;
         [Tooltip("L'écran 3D où dessiner. Vide : toute la fenêtre du jeu.")]
         [SerializeField] MonitorDisplay display;
+        [Tooltip("Coché : affiche dans l'éditeur le choix du client à la main, pour les tests. Jamais dans le jeu compilé.")]
+        [SerializeField] bool showTestControls;
 
         [Header("Habillage")]
         [SerializeField] Texture2D panelTexture;
@@ -40,15 +48,34 @@ namespace PMStudio.IA
         readonly List<ChatLine> _lines = new List<ChatLine>();
         Vector2 _scroll;
         string _input = "";
-        bool _showTips = true;
         bool _inCall;
 
-        GUIStyle _panelStyle, _buttonStyle, _messageStyle, _titleStyle, _toggleStyle, _inputStyle;
+        GUIStyle _panelStyle, _buttonStyle, _messageStyle, _titleStyle, _inputStyle;
         Texture2D _titleBarTexture;
+
+        /// <summary>Le client a fini de répondre (le texte est complet).</summary>
+        public event Action CustomerReplied;
+        /// <summary>Le client a dit au revoir : l'appel peut se terminer.</summary>
+        public event Action CustomerSaidGoodbye;
+
+        /// <summary>Le titre de la fenêtre : le déroulé de partie y écrit le numéro de l'appel.</summary>
+        public string Title { get; set; } = DefaultTitle;
 
         /// <summary>Vrai si le client attend : on peut décrocher dès que le modèle est prêt.</summary>
         public bool CanStartCall => !_inCall && client && client.CanSend;
         public bool InCall => _inCall;
+        /// <summary>Vrai pendant que le client écrit sa réponse (ou que la voix du joueur est transcrite).</summary>
+        public bool IsCustomerSpeaking => client && client.IsBusy;
+
+        /// <summary>La dernière réplique du conseiller (texte tapé, ou transcription de sa voix).</summary>
+        public string LastPlayerText { get; private set; } = "";
+        /// <summary>La dernière réplique du client, sans le marqueur de fin.</summary>
+        public string LastCustomerText { get; private set; } = "";
+
+        /// <summary>L'appel jusqu'ici, une réplique par ligne, comme un témoin l'aurait entendu.</summary>
+        public string Transcript => client
+            ? client.BuildTranscript(TranscriptPlayerLabel, TranscriptCustomerLabel).Replace(EndMarker, "")
+            : "";
 
         /// <summary>Décroche : une nouvelle conversation commence avec le client en cours.</summary>
         public void StartCall()
@@ -62,7 +89,13 @@ namespace PMStudio.IA
         {
             _inCall = false;
             if (voice) voice.Stop();
-            if (coach) coach.Cancel();
+        }
+
+        /// <summary>Une ligne en italique dans le chat, qui ne vient de personne (« Le client a raccroché »).</summary>
+        public void AddSystemLine(string text)
+        {
+            _lines.Add(new ChatLine(null, text));
+            ScrollToBottom();
         }
 
         void OnDestroy()
@@ -76,54 +109,40 @@ namespace PMStudio.IA
             EnsureStyles();
 
             Rect panel = DeskLayout.ChatRect;
-            GUI.Box(panel, GUIContent.none, _panelStyle);
+            DeskLayout.DrawWindow(panel, Title, _panelStyle, _titleBarTexture, _titleStyle);
 
-            // Le titre est écrit dans l'image (« CHAT IA ») : on repeint la barre pour y mettre le nôtre.
-            // Positions mesurées sur ChatboxIA.png, dont les bords ne sont pas étirés.
-            var titleBar = new Rect(panel.x + 51, panel.y + 39, panel.width - 88, 29);
-            GUI.DrawTexture(titleBar, _titleBarTexture);
-            GUI.Label(titleBar, Title, _titleStyle);
-
-            GUILayout.BeginArea(new Rect(panel.x + 55, panel.y + 85, panel.width - 100, panel.height - 125));
+            GUILayout.BeginArea(DeskLayout.ContentArea(panel));
             DrawStatus();
-            DrawProfileRow();
+            if (ShowTestControls) DrawProfileRow();
             DrawHistory();
             DrawInputRow();
             GUILayout.EndArea();
             DeskLayout.EndGUI(display);
         }
 
+        bool ShowTestControls => showTestControls && Application.isEditor;
+
         // Les styles ont besoin de GUI.skin, disponible seulement pendant OnGUI.
         void EnsureStyles()
         {
             if (_panelStyle != null) return;
 
-            _panelStyle = panelTexture
-                ? DeskLayout.NineSlice(panelTexture, new RectOffset(45, 40, 75, 40), new RectOffset())
-                : new GUIStyle(GUI.skin.box);
-            _buttonStyle = buttonTexture
-                ? DeskLayout.NineSlice(buttonTexture, new RectOffset(32, 22, 30, 26), new RectOffset(14, 14, 8, 10))
-                : new GUIStyle(GUI.skin.button) { fontSize = 18 };
-            // Bouton.png a une marge transparente (ombre comprise) : l'image déborde du bouton
-            // pour que la partie dessinée remplisse exactement la zone cliquable.
-            if (buttonTexture) _buttonStyle.overflow = new RectOffset(18, 8, 18, 14);
-            _buttonStyle.hover.background = _buttonStyle.normal.background;
-            _buttonStyle.hover.textColor = new Color(1f, 0.93f, 0.8f);
-            _buttonStyle.active.background = _buttonStyle.normal.background;
-            _buttonStyle.active.textColor = new Color(0.85f, 0.85f, 0.85f);
-
+            _panelStyle = DeskLayout.PanelStyle(panelTexture);
+            _buttonStyle = DeskLayout.ButtonStyle(buttonTexture);
             _messageStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, fontSize = 18 };
             _messageStyle.normal.textColor = Color.white;
             _titleStyle = new GUIStyle(_messageStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 20 };
-            _toggleStyle = new GUIStyle(GUI.skin.toggle) { fontSize = 16 };
-            _toggleStyle.normal.textColor = _toggleStyle.onNormal.textColor = Color.white;
             _inputStyle = new GUIStyle(GUI.skin.textField) { fontSize = 18, alignment = TextAnchor.MiddleLeft };
 
             _titleBarTexture = DeskLayout.SolidTexture(titleBarColor);
         }
 
+        // L'état du modèle n'intéresse le joueur que tant qu'il n'est pas prêt (téléchargement, chargement, erreur).
         void DrawStatus()
         {
+            bool ready = server && server.IsReady && !(installer && installer.IsBusy);
+            if (ready && !ShowTestControls) return;
+
             string status = installer && installer.IsBusy ? installer.Status
                           : server ? server.Status
                           : "?";
@@ -131,13 +150,6 @@ namespace PMStudio.IA
 
             if (server && server.HasFailed && GUILayout.Button("Réessayer", _buttonStyle, GUILayout.Width(160), GUILayout.Height(ButtonHeight)))
                 server.TryRetry();
-
-            if (coach)
-            {
-                bool showTips = GUILayout.Toggle(_showTips, " Afficher les conseils au conseiller", _toggleStyle);
-                if (!showTips && _showTips) coach.Cancel();
-                _showTips = showTips;
-            }
         }
 
         // Choix du prochain client à la main, pour les tests : seulement entre deux appels.
@@ -171,10 +183,10 @@ namespace PMStudio.IA
                 GUILayout.Label("<i>Aucun appel en cours. Décrochez pour répondre au client.</i>", _messageStyle);
             foreach (var line in _lines)
             {
-                if (!line.IsTip)
+                if (line.Author == null)
+                    GUILayout.Label($"<i>{line.Text}</i>", _messageStyle);
+                else
                     GUILayout.Label($"<b>{line.Author} :</b> {line.Text}", _messageStyle);
-                else if (_showTips)
-                    GUILayout.Label($"<color={TipColor}><b>► Conseil</b>\n{line.Text}</color>", _messageStyle);
             }
             GUILayout.EndScrollView();
         }
@@ -285,17 +297,22 @@ namespace PMStudio.IA
         {
             var reply = new ChatLine(CustomerName);
             var rawReply = new StringBuilder();
+            // Longueur du texte déjà donné à la voix : le marqueur de fin ne doit jamais être lu à voix haute.
+            int spoken = 0;
             if (voice) voice.Stop();
-            // Le conseiller a repris la parole : le conseil en préparation ne correspond plus à l'appel.
-            if (coach) coach.Cancel();
 
             bool sent = trySend(
                 token =>
                 {
-                    // Corrigé sur le texte entier : un mot peut arriver coupé en deux morceaux.
+                    // Corrigé sur le texte entier : un mot (ou le marqueur) peut arriver coupé en deux morceaux.
                     rawReply.Append(token);
-                    reply.Text = glossary ? glossary.FixText(rawReply.ToString()) : rawReply.ToString();
-                    if (voice) voice.AppendReply(token);
+                    string visible = WithoutEndMarker(rawReply.ToString());
+                    reply.Text = glossary ? glossary.FixText(visible) : visible;
+                    if (voice && visible.Length > spoken)
+                    {
+                        voice.AppendReply(visible.Substring(spoken));
+                        spoken = visible.Length;
+                    }
                     ScrollToBottom();
                 },
                 error =>
@@ -306,7 +323,15 @@ namespace PMStudio.IA
                         return;
                     }
                     if (voice) voice.FinishReply();
-                    RequestTip();
+
+                    string full = rawReply.ToString();
+                    LastPlayerText = playerLine.Text ?? "";
+                    LastCustomerText = WithoutEndMarker(full).Trim();
+                    bool playerClosed = PlayerClosingWords.Any(w => playerLine.Text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+                    bool goodbye = full.IndexOf(EndMarker, StringComparison.OrdinalIgnoreCase) >= 0
+                                || (playerClosed && full.IndexOf(GoodbyeWords, StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (CustomerReplied != null) CustomerReplied();
+                    if (goodbye && _inCall && CustomerSaidGoodbye != null) CustomerSaidGoodbye();
                 });
             if (!sent) return false;
 
@@ -316,51 +341,46 @@ namespace PMStudio.IA
             return true;
         }
 
+        /// <summary>
+        /// Le texte sans le marqueur de fin, ni le début de marqueur qui arrive peut-être (« [F »),
+        /// gardé de côté jusqu'au morceau suivant.
+        /// </summary>
+        static string WithoutEndMarker(string text)
+        {
+            int index;
+            while ((index = text.IndexOf(EndMarker, StringComparison.OrdinalIgnoreCase)) >= 0)
+                text = text.Remove(index, EndMarker.Length);
+
+            for (int length = Math.Min(EndMarker.Length - 1, text.Length); length > 0; length--)
+            {
+                if (string.Compare(text, text.Length - length, EndMarker, 0, length, StringComparison.OrdinalIgnoreCase) == 0)
+                    return text.Substring(0, text.Length - length);
+            }
+            return text;
+        }
+
         void ClearConversation()
         {
             client.ResetConversation();
             _lines.Clear();
             if (voice) voice.Stop();
-            if (coach) coach.Cancel();
-            AddOpeningTip();
         }
 
         string CustomerName => (profiles ? profiles.CurrentName : null) ?? DefaultCustomerName;
-
-        void AddOpeningTip()
-        {
-            if (coach) _lines.Add(ChatLine.Tip(coach.OpeningTip));
-        }
-
-        void RequestTip()
-        {
-            if (!coach || !_showTips) return;
-
-            string transcript = client.BuildTranscript(TranscriptPlayerLabel, TranscriptCustomerLabel);
-            string customerFile = profiles ? profiles.CurrentCustomerFile : "";
-            coach.RequestTip(customerFile, transcript, tip =>
-            {
-                _lines.Add(ChatLine.Tip(tip));
-                ScrollToBottom();
-            });
-        }
 
         void ScrollToBottom() => _scroll.y = float.MaxValue;
 
         class ChatLine
         {
+            /// <summary>Null pour une ligne du jeu, qui ne vient ni du joueur ni du client.</summary>
             public readonly string Author;
-            public readonly bool IsTip;
             public string Text;
 
-            public ChatLine(string author, string text = "", bool isTip = false)
+            public ChatLine(string author, string text = "")
             {
                 Author = author;
                 Text = text;
-                IsTip = isTip;
             }
-
-            public static ChatLine Tip(string text) => new ChatLine(null, text, isTip: true);
         }
     }
 }

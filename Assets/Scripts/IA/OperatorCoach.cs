@@ -1,19 +1,33 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace PMStudio.IA
 {
+    /// <summary>Le ton d'une réplique du conseiller, tel que l'IA le perçoit.</summary>
+    public enum ReplyTone { Neutral, Kind, Curt }
+
     /// <summary>
-    /// Souffle au joueur (le conseiller) quoi demander ou faire ensuite, d'après l'appel en cours.
-    /// En attendant l'arbre de décision propre à chaque situation, il suit un parcours générique
-    /// décrit dans sa consigne : on remplacera ce texte par l'arbre une fois modélisé.
+    /// L'analyse IA de chaque réplique du conseiller, réduite au plus simple pour un petit modèle local :
+    /// il ne voit ni l'historique ni les consignes de la partie, seulement la dernière réplique, la réponse du client,
+    /// et une courte liste d'étapes possibles préparée par le jeu. Il répond par un numéro et un ton, rien d'autre.
+    /// Tout le reste (avancement, « où on en est », prochaine étape) est écrit à l'avance dans les fiches et tenu par le jeu.
     /// </summary>
     public class OperatorCoach : MonoBehaviour
     {
-        [SerializeField] LlamaServer server;
-        [SerializeField] Glossary glossary;
+        // Dans le code et pas dans l'Inspector : la scène ne doit pas garder une ancienne version de la consigne.
+        const string Instructions =
+            "Tu analyses une seule réplique d'un conseiller du service client d'Orange, pour un jeu de formation. " +
+            "Réponds exactement sur deux lignes, sans aucun autre texte :\n" +
+            "ÉTAPE: <le numéro de l'étape de la liste que le conseiller vient de poser ou de faire, même avec d'autres mots, ou 0 si aucune>\n" +
+            "TON: <aimable, neutre ou sec>";
+
+        static readonly Regex StepPattern = new Regex(@"[ÉE]TAPE\s*:\s*(\d+)", RegexOptions.IgnoreCase);
+        static readonly Regex TonePattern = new Regex(@"TON\s*:\s*(\w+)", RegexOptions.IgnoreCase);
 
         [Tooltip("Affiché au début de chaque appel, sans interroger le modèle.")]
         [SerializeField, TextArea(2, 4)]
@@ -21,38 +35,10 @@ namespace PMStudio.IA
             "Présentez-vous (« Service client Orange, [prénom], bonjour »), " +
             "demandez le nom du client et le motif de son appel.";
 
-        [Tooltip("Le parcours que le coach fait suivre au conseiller. À remplacer par l'arbre de décision.")]
-        [SerializeField, TextArea(10, 30)]
-        string coachInstructions =
-            "Tu es un formateur expérimenté du service client d'Orange. Tu écoutes l'appel d'un conseiller débutant " +
-            "et tu lui souffles la prochaine étape pour résoudre le problème du client au mieux.\n\n" +
-            "Parcours à suivre, dans l'ordre :\n" +
-            "1. Accueil : se présenter, identifier le client (nom, numéro de ligne ou de contrat), écouter le motif.\n" +
-            "2. Qualifier : quel service est touché (internet et box, TV, téléphone fixe, mobile, facture), " +
-            "depuis quand, tout le temps ou par moments, et s'il y a eu un changement récent " +
-            "(orage, déménagement, travaux, nouvel appareil, changement d'offre).\n" +
-            "3. Diagnostiquer, selon le service :\n" +
-            "- Internet et box : couleur des voyants de la box, redémarrage (débrancher 30 secondes), câbles et prise fibre bien branchés, " +
-            "panne sur tous les appareils ou un seul, en wifi seulement ou aussi en câble.\n" +
-            "- TV : internet fonctionne-t-il, message ou code d'erreur à l'écran, redémarrage du décodeur, câble HDMI et source de la télé.\n" +
-            "- Téléphone fixe : tonalité ou non, téléphone branché sur la box, internet fonctionne-t-il.\n" +
-            "- Mobile : problème partout ou à un endroit, redémarrage, mode avion, carte SIM bien en place, données mobiles activées, forfait épuisé.\n" +
-            "- Facture : montant attendu et montant reçu, quelle ligne de la facture, hors forfait, changement d'offre récent, " +
-            "proposer un échéancier si le client a du mal à payer.\n" +
-            "4. Résoudre : guider la manipulation pas à pas, sinon proposer un geste commercial, l'envoi de matériel " +
-            "ou un rendez-vous technicien. Vérifier avec le client que tout fonctionne.\n" +
-            "5. Conclure : récapituler la solution, demander s'il y a une autre question, prendre congé poliment.\n\n" +
-            "Adapte le conseil au client : avec un client peu à l'aise en technique, des mots simples et une manipulation à la fois ; " +
-            "avec un client énervé ou pressé, d'abord reconnaître son agacement, puis aller à l'essentiel. " +
-            "Ne passe pas à l'étape suivante tant qu'une information utile de l'étape en cours manque.\n\n" +
-            "Réponds en français, en trois lignes au plus, exactement sous cette forme :\n" +
-            "Étape : <numéro et nom de l'étape en cours>\n" +
-            "À demander : <la prochaine question à poser au client>\n" +
-            "À faire : <l'action ou l'attitude à adopter, en une phrase>";
-
-        [SerializeField, Range(0f, 1f)] float temperature = 0.3f;
-        [Tooltip("Assez pour trois lignes courtes.")]
-        [SerializeField] int maxTokens = 160;
+        [SerializeField] LlamaServer server;
+        [SerializeField] Glossary glossary;
+        [Tooltip("Assez pour les deux lignes de la réponse.")]
+        [SerializeField] int analysisMaxTokens = 20;
 
         public string OpeningTip => openingTip;
 
@@ -60,18 +46,31 @@ namespace PMStudio.IA
         // Chaque demande reçoit un numéro : la réponse d'une demande annulée entre-temps est ignorée.
         int _requestNumber;
 
-        /// <summary>Demande un conseil sur l'appel en cours. Annule le conseil précédent s'il n'est pas encore arrivé.</summary>
-        /// <param name="customerFile">Ce que le conseiller voit du client sur son écran.</param>
-        /// <param name="transcript">L'appel jusqu'ici, une réplique par ligne.</param>
-        /// <param name="onTip">Reçoit le conseil ; jamais appelé en cas d'échec ou d'annulation.</param>
-        public void RequestTip(string customerFile, string transcript, Action<string> onTip)
+        /// <summary>Vrai si le modèle est prêt à analyser une réplique.</summary>
+        public bool IsReady => server && server.IsReady;
+
+        /// <summary>
+        /// Demande quelle étape de la liste la réplique du conseiller vient de faire, et sur quel ton.
+        /// Annule la demande précédente si elle n'est pas arrivée.
+        /// </summary>
+        /// <param name="playerLine">La dernière réplique du conseiller.</param>
+        /// <param name="customerLine">La réponse du client qui a suivi.</param>
+        /// <param name="options">Les étapes possibles, déjà rédigées (« Demander : … », « Faire : … »), dans l'ordre.</param>
+        /// <param name="onResult">Reçoit l'indice dans options (-1 : aucune) et le ton ; jamais appelé en cas d'échec ou d'annulation.</param>
+        /// <param name="onDone">Appelé à la fin, réussite ou échec, sauf si la demande a été annulée.</param>
+        public void AnalyzeReply(string playerLine, string customerLine, IList<string> options,
+                                 Action<int, ReplyTone> onResult, Action onDone)
         {
             Cancel();
-            if (!server || !server.IsReady) return;
-            StartCoroutine(TipRoutine(++_requestNumber, customerFile, transcript, onTip));
+            if (!IsReady)
+            {
+                onDone?.Invoke();
+                return;
+            }
+            StartCoroutine(AnalyzeRoutine(++_requestNumber, playerLine, customerLine, options, onResult, onDone));
         }
 
-        /// <summary>Abandonne le conseil en cours : à appeler dès que le conseiller reprend la parole.</summary>
+        /// <summary>Abandonne la demande en cours : à appeler quand l'appel se termine.</summary>
         public void Cancel()
         {
             _requestNumber++;
@@ -80,23 +79,24 @@ namespace PMStudio.IA
 
         void OnDisable() => Cancel();
 
-        IEnumerator TipRoutine(int number, string customerFile, string transcript, Action<string> onTip)
+        IEnumerator AnalyzeRoutine(int number, string playerLine, string customerLine, IList<string> options,
+                                   Action<int, ReplyTone> onResult, Action onDone)
         {
             string question =
-                (string.IsNullOrWhiteSpace(customerFile) ? "" : "Fiche du client :\n" + customerFile + "\n\n") +
-                "L'appel jusqu'ici :\n" + transcript + "\n\nQuel est ton conseil pour la suite ?";
+                $"Réplique du conseiller : « {playerLine} »\n" +
+                $"Réponse du client : « {customerLine} »\n\n" +
+                "Étapes possibles :\n" + string.Join("\n", options.Select((o, i) => $"{i + 1}. {o}"));
 
             var body = new ChatRequest
             {
-                // Requête à part : le coach ne voit pas la consigne secrète du client, seulement l'appel.
                 Messages = new[]
                 {
-                    ChatMessage.FromText("system", glossary ? glossary.AddVocabularyTo(coachInstructions) : coachInstructions),
+                    ChatMessage.FromText("system", glossary ? glossary.AddVocabularyTo(Instructions) : Instructions),
                     ChatMessage.FromText("user", question)
                 },
                 Stream = false,
-                Temperature = temperature,
-                MaxTokens = maxTokens
+                Temperature = 0f,
+                MaxTokens = analysisMaxTokens
             };
 
             using (var request = ChatApi.CreatePost(server.ChatCompletionsUrl, body, new DownloadHandlerBuffer()))
@@ -105,18 +105,32 @@ namespace PMStudio.IA
                 yield return request.SendWebRequest();
                 if (_request == request) _request = null;
 
-                bool stale = number != _requestNumber;
+                if (number != _requestNumber) yield break;
                 if (request.result != UnityWebRequest.Result.Success)
+                    Debug.LogWarning($"[IA] Analyse indisponible : {request.error}");
+                else
                 {
-                    if (!stale) Debug.LogWarning($"[IA] Conseil indisponible : {request.error}");
+                    string text = JsonUtility.FromJson<ChatCompletion>(request.downloadHandler.text)?.FirstContent ?? "";
+                    onResult?.Invoke(ChosenOption(text, options.Count), Tone(text));
                 }
-                else if (!stale)
-                {
-                    string tip = JsonUtility.FromJson<ChatCompletion>(request.downloadHandler.text)?.FirstContent?.Replace("*", "").Trim();
-                    if (glossary) tip = glossary.FixText(tip);
-                    if (!string.IsNullOrEmpty(tip)) onTip?.Invoke(tip);
-                }
+                onDone?.Invoke();
             }
+        }
+
+        static int ChosenOption(string text, int optionCount)
+        {
+            Match step = StepPattern.Match(text);
+            if (!step.Success) return -1;
+            int number = int.Parse(step.Groups[1].Value);
+            return number >= 1 && number <= optionCount ? number - 1 : -1;
+        }
+
+        static ReplyTone Tone(string text)
+        {
+            Match tone = TonePattern.Match(text);
+            if (!tone.Success) return ReplyTone.Neutral;
+            string word = tone.Groups[1].Value.ToLowerInvariant();
+            return word.StartsWith("aimable") ? ReplyTone.Kind : word.StartsWith("sec") ? ReplyTone.Curt : ReplyTone.Neutral;
         }
     }
 }

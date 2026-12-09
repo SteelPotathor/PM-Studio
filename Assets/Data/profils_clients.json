@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "2.0",
-    "description": "Profils des clients joués par l'IA dans le jeu de simulation du service client. À associer à situations_service_client.json.",
+    "description": "Profils des clients joués par l'IA dans le jeu de simulation du service client. À associer à situations.txt.",
     "visible_par_le_conseiller": [
       "civilite",
       "prenom",
@@ -27,7 +27,7 @@
       "anciennete_annees": "Années depuis lesquelles la personne est cliente.",
       "engagement_restant_mois": "Mois d'engagement restants ; 0 = sans engagement.",
       "paiement": "Mode de paiement : prélèvement ou carte bancaire.",
-      "situation_personnelle": "Difficultés financières, proche décédé récemment : conditions de certaines situations (SIT-017, SIT-022)."
+      "situation_personnelle": "Difficultés financières, proche décédé récemment : conditions de certaines situations (ligne « Situation » de situations.txt)."
     },
     "echelle_niveau_technique": {
       "1": "Débutant : peu à l'aise, jargon incompréhensible",
@@ -63,7 +63,7 @@
       "carte SIM",
       "eSIM"
     ],
-    "regle_association": "Tirer un client au hasard, puis une situation compatible selon les 'conditions' de situations_service_client.json (produits, situation personnelle, engagement).",
+    "regle_association": "Le jeu tire une situation de situations.txt, puis un client compatible avec elle (Produits, Sans produit, Logement, Situation, Engagé).",
     "utilisation_conseillee": "Le profil change la façon de raconter le problème (tempérament) et la difficulté de l'appel (patience, niveau technique) ; il ne change pas la cause cachée de la situation."
   },
   "clients": [

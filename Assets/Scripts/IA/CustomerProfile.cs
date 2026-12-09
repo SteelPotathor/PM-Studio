@@ -49,6 +49,52 @@ namespace PMStudio.IA
             return text.ToString().TrimEnd();
         }
 
+        /// <summary>
+        /// La fiche client affichée en permanence au conseiller (texte enrichi) : qui c'est, sa personnalité
+        /// en une phrase, sa patience et son aisance technique, son offre et ses équipements.
+        /// </summary>
+        public string DescribeForCard()
+        {
+            var text = new StringBuilder();
+            text.AppendLine($"<size=24><b>{FullName}</b></size>");
+            text.AppendLine($"{age} ans · {DescribeHousing()}");
+            text.AppendLine();
+            text.AppendLine("<b>Personnalité</b>");
+            text.AppendLine(FirstSentence(temperament));
+            text.AppendLine($"Patience : {Dots(patience, 5)}   Technique : {DescribeTechnicalLevel()}");
+            text.AppendLine();
+            text.AppendLine("<b>Offre</b>");
+            text.AppendLine(offre_souscrite != null ? offre_souscrite.Describe() : "Offre inconnue");
+            string years = anciennete_annees <= 1 ? "1 an" : $"{anciennete_annees} ans";
+            string commitment = engagement_restant_mois > 0 ? $"engagé encore {engagement_restant_mois} mois" : "sans engagement";
+            text.AppendLine($"Client depuis {years} · {commitment} · {paiement}");
+            if (produits != null && produits.Length > 0)
+            {
+                text.AppendLine();
+                text.AppendLine("<b>Équipements</b>");
+                text.Append(string.Join(", ", produits));
+            }
+            return text.ToString().TrimEnd();
+        }
+
+        // La première phrase du portrait suffit à cerner le client ; le reste guide seulement l'IA.
+        static string FirstSentence(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            int end = text.IndexOf(". ", StringComparison.Ordinal);
+            return end > 0 ? text.Substring(0, end + 1) : text;
+        }
+
+        static string Dots(int value, int max)
+        {
+            var dots = new StringBuilder();
+            for (int i = 1; i <= max; i++) dots.Append(i <= value ? "●" : "○");
+            return dots.ToString();
+        }
+
+        string DescribeTechnicalLevel() =>
+            niveau_technique <= 1 ? "débutant" : niveau_technique == 2 ? "intermédiaire" : "à l'aise";
+
         /// <summary>La fiche du personnage, écrite pour le modèle : tout le profil.</summary>
         public string Describe()
         {

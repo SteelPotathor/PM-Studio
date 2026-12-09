@@ -25,7 +25,10 @@ namespace PMStudio.IA
             "ou ta facture : garde le même jusqu'à la fin de l'appel.";
 
         [SerializeField, Range(0f, 2f)] float temperature = 0.7f;
-        [SerializeField] int maxTokens = 512;
+        // Une réplique de client au téléphone tient en quelques phrases : au-delà, le modèle divague.
+        const int MaxReplyTokens = 512;
+        [Tooltip("Longueur maximale d'une réplique du client, en tokens (512 au plus).")]
+        [SerializeField, Range(64, MaxReplyTokens)] int maxTokens = MaxReplyTokens;
 
         [Header("Transcription des messages vocaux")]
         [Tooltip("Coché : le modèle transcrit l'audio, le chat l'affiche, puis le modèle répond au texte. " +
@@ -182,7 +185,7 @@ namespace PMStudio.IA
                 Messages = _history.ToArray(),
                 Stream = true,
                 Temperature = temperature,
-                MaxTokens = maxTokens
+                MaxTokens = Mathf.Min(maxTokens, MaxReplyTokens)
             };
 
             var answer = new StringBuilder();

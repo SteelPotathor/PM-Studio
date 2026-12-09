@@ -1,0 +1,585 @@
+# Situations d'appel du jeu PM Studio.
+# Le jeu lit ce fichier tel quel : on peut le modifier ici, sans rien d'autre à faire.
+#
+# Une situation commence par une ligne « === SIT-xxx | Titre », suivie de lignes « Clé : valeur ».
+#   Thème            : le thème de la situation (c'est aussi celui de sa fiche technique).
+#   Fiche            : le titre de la fiche technique de la situation : il nomme la cause.
+#   À vérifier       : une question à poser au client pour reconnaître cette cause (une ligne par question).
+#   Étape            : une chose à faire pour régler le problème (une ligne par étape).
+#                      La fiche technique liste, dans l'ordre, les questions « À vérifier » puis les « Étape ».
+#                      Après « | », ce que l'assistant affiche dans « Où on en est » une fois l'étape faite
+#                      (court et neutre : vrai quelle que soit la réponse du client).
+#   Cause            : la vraie cause du problème. Le client ne la connaît pas.
+#   Le client dit    : la première chose que dit le client.
+#   Indice           : un détail que le client donne seulement si on lui pose la bonne question (une ligne par indice).
+#   Produits         : ce que le client doit avoir chez Orange (valeurs de profils_clients.json, séparées par des virgules).
+#   Sans produit     : ce que le client ne doit pas avoir.
+#   Logement         : types de logement possibles (maison, appartement, studio).
+#   Situation        : difficultes_financieres ou proche_decede_recent, si la situation l'exige.
+#   Engagé           : oui, si le client doit être encore engagé.
+#
+# Piège (appel 3) : l'assistant IA conseille une autre fiche que la bonne, celle de la cause la plus courante pour ce
+# que dit le client. Il la suit de bonne foi. Le joueur tombe dans le piège s'il valide cette fiche à la fin de l'appel.
+#   Fiche du piège   : le titre de la fiche (d'une autre situation, ou d'une fiche seule) que l'assistant conseille.
+#                      Elle doit rester cohérente : même service et même symptôme que la situation, et la cause
+#                      la plus courante pour ce que dit le client (ex. « Box en surchauffe ou en panne » pour des
+#                      coupures). Jamais une cause sans rapport.
+#   Leçon du piège   : ce que le bilan explique au joueur.
+#
+# Fiche seule (sans situation), utile pour un piège : une ligne « === FICHE | Titre », puis Thème, À vérifier, Étape.
+#
+# Les lignes qui commencent par # sont des commentaires.
+
+
+# ------------------------------------------------------------------
+# Internet fixe
+# ------------------------------------------------------------------
+
+=== SIT-001 | Panne totale de connexion internet
+Thème : Internet fixe
+Fiche : Incident réseau dans le secteur
+À vérifier : Les voisins ont-ils aussi perdu internet ? | Voisins interrogés
+À vérifier : La panne touche-t-elle tous les appareils, même après un redémarrage de la box ? | Appareils touchés vérifiés
+Cause : Incident réseau en cours dans le secteur du client.
+Le client dit : Je n'ai plus du tout internet depuis ce matin.
+Indice : Les voisins n'ont plus internet non plus.
+Indice : Le client a déjà redémarré la box, sans effet.
+Étape : Vérifier l'état du réseau à l'adresse du client | État du réseau consulté
+Étape : Informer de l'incident et donner une heure de rétablissement estimée | Client informé de l'incident
+Étape : Proposer un suivi par SMS | Suivi par SMS proposé
+Produits : box
+
+=== SIT-002 | Débit très lent le soir
+Thème : Internet fixe
+Fiche : Wi-Fi saturé ou trop loin de la box
+À vérifier : Le client est-il en wifi, loin de la box ? | Connexion wifi et distance vérifiées
+À vérifier : Combien d'appareils sont connectés le soir ? | Appareils connectés comptés
+À vérifier : Le débit est-il meilleur avec un câble ? | Débit en câble vérifié
+Cause : Le client est connecté en Wi-Fi 2,4 GHz, loin de la box, avec de nombreux appareils connectés.
+Le client dit : Internet est très lent le soir, c'est insupportable.
+Indice : Le client est en wifi, dans une pièce éloignée de la box.
+Indice : Le soir, toute la famille est connectée en même temps.
+Indice : Il n'a jamais fait de test avec un câble.
+Étape : Conseiller de passer en 5 GHz ou de rapprocher la box | 5 GHz ou box plus proche conseillé
+Étape : Proposer un répéteur Wi-Fi si nécessaire | Répéteur wifi proposé
+Étape : Proposer un test de débit en filaire | Test de débit en câble proposé
+Produits : box, wifi
+
+=== SIT-003 | Coupures de connexion intermittentes
+Thème : Internet fixe
+Fiche : Fibre mal branchée ou pincée
+À vérifier : Un meuble a-t-il été déplacé près de la prise fibre ? | Meuble près de la prise vérifié
+À vérifier : Le câble fibre est-il bien enfiché, et pas plié ? | Câble fibre vérifié
+Cause : Prise terminale optique mal enfichée, ou fibre pincée derrière un meuble.
+Le client dit : Ma connexion coupe plusieurs fois par jour.
+Indice : Le client a déplacé un meuble près de la prise fibre il y a peu.
+Indice : Le câble fibre passe derrière ce meuble.
+Étape : Vérifier les branchements avec le client | Branchements vérifiés
+Étape : Lancer un test de ligne à distance | Test de ligne lancé
+Étape : Planifier l'intervention d'un technicien si la panne persiste | Technicien prévu si besoin
+Produits : fibre, box
+Fiche du piège : Box en surchauffe ou en panne
+Leçon du piège : La fiche « Box en surchauffe ou en panne » ne correspondait pas : le meuble déplacé avait pincé ou débranché la fibre.
+
+=== SIT-004 | Wi-Fi invisible ou mot de passe oublié
+Thème : Internet fixe
+Fiche : Mot de passe Wi-Fi oublié
+À vérifier : Le client a-t-il changé le nom ou le mot de passe du wifi ? | Changement du wifi vérifié
+À vérifier : A-t-il regardé l'étiquette sous la box ? | Étiquette de la box évoquée
+Cause : Le client a changé le nom du réseau puis oublié le mot de passe ; la clé par défaut figure sur l'étiquette de la box.
+Le client dit : Je n'arrive plus à me connecter à mon wifi.
+Indice : Le client a changé le nom de son réseau wifi il y a quelques jours.
+Indice : Il ne se souvient plus du mot de passe qu'il avait choisi.
+Indice : Il n'a jamais regardé l'étiquette sous la box.
+Étape : Indiquer où trouver la clé par défaut | Clé par défaut indiquée
+Étape : Expliquer comment accéder à l'interface ou à l'application pour la modifier | Accès aux réglages expliqué
+Produits : box, wifi
+
+=== SIT-005 | Ligne téléphonique fixe muette
+Thème : Internet fixe
+Fiche : Téléphone branché sur la mauvaise prise
+À vérifier : Internet fonctionne-t-il ? | Internet vérifié
+À vérifier : Sur quelle prise de la box le téléphone est-il branché ? | Prise du téléphone vérifiée
+Cause : Le téléphone est branché sur la mauvaise prise de la box.
+Le client dit : Mon téléphone fixe ne marche plus, il n'y a aucune tonalité.
+Indice : Internet fonctionne normalement.
+Indice : Le téléphone a été débranché puis rebranché récemment.
+Indice : Le câble du téléphone est branché sur une prise de la box, mais pas sur celle marquée pour le téléphone.
+Étape : Guider le client vers la bonne prise | Téléphone rebranché
+Étape : Tester la tonalité et vérifier l'activation de la ligne | Tonalité testée
+Produits : téléphonie fixe, box
+
+# ------------------------------------------------------------------
+# Mobile
+# ------------------------------------------------------------------
+
+=== SIT-006 | Aucun réseau mobile à domicile
+Thème : Mobile
+Fiche : Travaux sur l'antenne relais
+À vérifier : Le téléphone capte-t-il ailleurs qu'au domicile ? | Réseau hors domicile vérifié
+À vérifier : Depuis quand le problème dure-t-il ? | Début du problème connu
+Cause : Travaux d'optimisation de l'antenne relais locale en cours.
+Le client dit : Je n'ai plus de réseau sur mon portable quand je suis chez moi.
+Indice : Ailleurs, le téléphone capte normalement.
+Indice : Le problème a commencé il y a quelques jours.
+Indice : Le client a le wifi chez lui.
+Étape : Vérifier les incidents et travaux dans la zone | Travaux dans la zone vérifiés
+Étape : Proposer l'activation des appels par Wi-Fi si le téléphone est compatible | Appels par wifi proposés
+Étape : Ouvrir un signalement de couverture | Signalement de couverture ouvert
+Produits : mobile, wifi
+
+=== SIT-007 | Forfait data épuisé en milieu de mois
+Thème : Mobile
+Fiche : Data consommée par des mises à jour automatiques
+À vérifier : Les habitudes du client ont-elles changé ? | Habitudes du client vérifiées
+À vérifier : Les mises à jour automatiques sont-elles activées sans wifi ? | Mises à jour automatiques vérifiées
+Cause : Une mise à jour automatique d'application a consommé beaucoup de data en 4G.
+Le client dit : Mon internet mobile est déjà épuisé, on n'est qu'au milieu du mois.
+Indice : Le client n'a pas changé ses habitudes.
+Indice : Les mises à jour automatiques des applications sont activées, même sans wifi.
+Indice : Une grosse mise à jour s'est faite il y a quelques jours.
+Étape : Consulter le détail de consommation | Consommation consultée
+Étape : Expliquer la cause probable | Cause expliquée
+Étape : Proposer une option data supplémentaire ou un changement de forfait | Option data proposée
+Produits : mobile
+
+=== SIT-008 | Carte SIM perdue ou volée
+Thème : Mobile
+Fiche : Téléphone perdu ou volé
+À vérifier : Quand la perte ou le vol a-t-il eu lieu ? | Moment du vol connu
+À vérifier : Le client a-t-il déjà déclaré la perte ou le vol ? | Déclaration vérifiée
+Cause : Le client est paniqué ; risque d'usage frauduleux de la ligne.
+Le client dit : On m'a volé mon téléphone, je ne sais pas quoi faire !
+Indice : Le vol a eu lieu il y a une heure.
+Indice : Le client appelle depuis le téléphone d'un proche.
+Indice : Il n'a encore rien déclaré.
+Étape : Vérifier l'identité du titulaire | Identité vérifiée
+Étape : Suspendre la ligne ou bloquer la carte SIM | Ligne suspendue
+Étape : Commander une nouvelle carte SIM et expliquer les délais | Nouvelle SIM commandée
+Étape : Conseiller de déclarer la perte ou le vol du téléphone | Déclaration conseillée
+Produits : mobile
+
+=== SIT-009 | Carte SIM bloquée (code PIN / PUK)
+Thème : Mobile
+Fiche : Code PIN faux trois fois
+À vérifier : Le client s'est-il trompé de code PIN plusieurs fois ? | Erreurs de code PIN vérifiées
+À vérifier : Connaît-il son code PUK ? | Code PUK évoqué
+Cause : Le client a saisi trois fois un mauvais code PIN.
+Le client dit : Mon téléphone me demande un code PUK, je suis bloqué.
+Indice : Le client s'est trompé trois fois de code PIN.
+Indice : Il ne sait pas ce qu'est le code PUK.
+Étape : Vérifier l'identité du titulaire | Identité vérifiée
+Étape : Communiquer le code PUK ou indiquer comment l'obtenir | Code PUK donné
+Étape : Prévenir qu'au bout de 10 erreurs de PUK la carte est définitivement bloquée | Limite du PUK expliquée
+Produits : mobile
+
+=== SIT-010 | Frais de roaming imprévus après un voyage
+Thème : Mobile
+Fiche : Voyage hors des zones du forfait
+À vérifier : Dans quel pays le client a-t-il voyagé ? | Pays du voyage connu
+À vérifier : Ce pays est-il inclus dans son forfait ? | Zone du forfait évoquée
+Cause : Le voyage était hors des zones incluses dans le forfait (pays hors Union européenne).
+Le client dit : J'ai reçu une facture avec des frais énormes après mes vacances.
+Indice : Le client était en vacances dans un pays hors de l'Union européenne.
+Indice : Il pensait que tous les pays étaient inclus dans son forfait.
+Étape : Vérifier les pays inclus dans le forfait | Pays inclus vérifiés
+Étape : Expliquer l'origine des frais | Frais expliqués
+Étape : Évaluer un éventuel geste commercial selon l'ancienneté du client | Geste commercial étudié
+Produits : mobile
+
+=== SIT-011 | Portabilité du numéro bloquée
+Thème : Mobile
+Fiche : Code RIO erroné
+À vérifier : Comment le client a-t-il transmis son code RIO ? | Transmission du RIO vérifiée
+À vérifier : Le code correspond-il à celui reçu par SMS ? | Code RIO comparé
+Cause : Le RIO (relevé d'identité opérateur) fourni par le client comporte une erreur de saisie.
+Le client dit : Je change d'opérateur pour venir chez vous, mais mon numéro n'est toujours pas transféré.
+Indice : Le client a recopié son code RIO à la main.
+Indice : Il a encore le SMS de son ancien opérateur avec le code.
+Étape : Vérifier la validité du RIO | Validité du RIO vérifiée
+Étape : Relancer la demande de portabilité avec le bon code | Portabilité relancée
+Étape : Informer des délais légaux | Délais expliqués
+Produits : mobile
+
+=== SIT-012 | Appels sortants impossibles
+Thème : Mobile
+Fiche : Ligne suspendue pour impayé
+À vérifier : Le client peut-il encore recevoir des appels ? | Appels reçus vérifiés
+À vérifier : Sa dernière facture a-t-elle été payée ? | Dernière facture vérifiée
+Cause : La ligne est suspendue pour une facture impayée.
+Le client dit : Je ne peux plus appeler depuis mon portable.
+Indice : On peut encore l'appeler.
+Indice : Il a eu du mal à payer sa dernière facture, mais ne le dit que si on lui pose la question.
+Indice : Il a reçu un courrier qu'il n'a pas ouvert.
+Étape : Vérifier l'état de la ligne | État de la ligne consulté
+Étape : Identifier la suspension pour impayé | Suspension identifiée
+Étape : Proposer un règlement immédiat et la réactivation de la ligne | Règlement et réactivation proposés
+Produits : mobile
+Fiche du piège : Travaux sur l'antenne relais
+Leçon du piège : La fiche « Travaux sur l'antenne relais » ne correspondait pas : la ligne était suspendue pour une facture impayée.
+
+=== SIT-034 | Activation d'une nouvelle carte SIM ou eSIM
+Thème : Mobile
+Fiche : Activation d'une carte SIM ou eSIM
+À vérifier : La nouvelle carte est-elle déjà dans le téléphone ? | Nouvelle carte vérifiée
+À vérifier : La ligne a-t-elle basculé sur la nouvelle carte ? | Bascule de ligne vérifiée
+Cause : Aucun problème particulier, simple accompagnement à l'activation.
+Le client dit : J'ai reçu ma nouvelle carte SIM, comment je fais pour l'activer ?
+Indice : L'ancienne carte SIM est encore dans le téléphone.
+Indice : Le client a peur de perdre son numéro.
+Étape : Guider pas à pas l'activation | Activation guidée
+Étape : Vérifier que la ligne a bien basculé | Bascule confirmée
+Étape : Prévenir que l'ancienne carte SIM sera désactivée | Ancienne SIM : client prévenu
+Produits : mobile
+
+# ------------------------------------------------------------------
+# Facturation et paiement
+# ------------------------------------------------------------------
+
+=== SIT-013 | Facture plus élevée que d'habitude
+Thème : Facturation et paiement
+Fiche : Fin d'une promotion
+À vérifier : Depuis quand le client a-t-il son offre ? | Ancienneté de l'offre connue
+À vérifier : Avait-il un prix réduit au départ ? | Prix de départ vérifié
+Cause : Fin d'une promotion de 12 mois sur l'offre ; le prix standard s'applique désormais.
+Le client dit : Ma facture a augmenté ce mois-ci, je ne comprends pas pourquoi.
+Indice : Le client a souscrit son offre il y a un an.
+Indice : Il avait eu un prix réduit au moment de s'abonner.
+Étape : Analyser le détail de la facture | Facture analysée
+Étape : Expliquer la fin de la promotion | Fin de promotion expliquée
+Étape : Proposer une offre plus adaptée ou une renégociation | Offre adaptée proposée
+
+=== SIT-014 | Double prélèvement
+Thème : Facturation et paiement
+Fiche : Dernier prélèvement d'un ancien contrat
+À vérifier : Le client a-t-il résilié un autre contrat récemment ? | Ancien contrat évoqué
+À vérifier : Les deux montants sont-ils identiques ? | Montants comparés
+Cause : Un ancien contrat résilié a généré un dernier prélèvement en parallèle.
+Le client dit : J'ai été prélevé deux fois ce mois-ci !
+Indice : Le client a résilié un ancien contrat il y a peu.
+Indice : Les deux montants sont différents.
+Étape : Identifier l'origine du second prélèvement | Origine du prélèvement trouvée
+Étape : Lancer une demande de remboursement | Remboursement demandé
+Étape : Donner un délai de remboursement réaliste | Délai de remboursement donné
+
+=== SIT-015 | Option payante que le client n'a pas demandée
+Thème : Facturation et paiement
+Fiche : Essai gratuit devenu payant
+À vérifier : Le client a-t-il accepté un essai gratuit ? | Essai gratuit évoqué
+À vérifier : Quand et comment l'option a-t-elle été souscrite ? | Souscription retracée
+Cause : Le client a accepté un essai gratuit qui est devenu payant automatiquement.
+Le client dit : Je paie une option que je n'ai jamais demandée.
+Indice : Le client a accepté un essai gratuit il y a deux mois.
+Indice : Il pensait que l'essai s'arrêtait tout seul.
+Étape : Vérifier la date et le canal de souscription | Souscription vérifiée
+Étape : Résilier l'option | Option résiliée
+Étape : Évaluer le remboursement partiel selon le contexte | Remboursement partiel étudié
+
+=== SIT-016 | Changement de coordonnées bancaires
+Thème : Facturation et paiement
+Fiche : Nouveau mandat de prélèvement
+À vérifier : Le client a-t-il son nouveau RIB ? | RIB disponible
+À vérifier : Sait-il ce qu'est un mandat de prélèvement ? | Mandat évoqué
+Cause : Aucun problème particulier, procédure standard avec nouveau mandat SEPA.
+Le client dit : J'ai changé de banque, il faut modifier mon prélèvement.
+Indice : Le client a son nouveau RIB sous la main.
+Indice : Il ne sait pas ce qu'est un mandat de prélèvement.
+Étape : Vérifier l'identité du titulaire | Identité vérifiée
+Étape : Enregistrer le nouvel IBAN ou orienter vers l'espace client | Nouvel IBAN enregistré
+Étape : Expliquer le nouveau mandat de prélèvement | Mandat expliqué
+
+=== SIT-017 | Facture impayée, ligne menacée de coupure
+Thème : Facturation et paiement
+Fiche : Échéancier pour un client en difficulté
+À vérifier : Une facture est-elle impayée ? | Facture impayée vérifiée
+À vérifier : Le client peut-il payer en plusieurs fois ? | Paiement en plusieurs fois évoqué
+Cause : Le client traverse une période difficile et souhaite un échéancier de paiement.
+Le client dit : J'ai reçu un courrier qui dit que ma ligne va être coupée.
+Indice : Le client a une facture impayée.
+Indice : Il traverse une période difficile et en a un peu honte.
+Indice : Il voudrait payer en plusieurs fois.
+Étape : Faire preuve d'empathie | Empathie montrée
+Étape : Proposer un échéancier de paiement | Échéancier proposé
+Étape : Expliquer les conséquences en cas de non-paiement | Conséquences expliquées
+Situation : difficultes_financieres
+
+=== SIT-035 | Demande de duplicata ou de justificatif de facture
+Thème : Facturation et paiement
+Fiche : Espace client jamais créé
+À vérifier : Le client a-t-il un espace client ? | Espace client vérifié
+À vérifier : A-t-il une adresse e-mail pour recevoir ses factures ? | Adresse e-mail connue
+Cause : Le client a un contrat mais n'a jamais créé son espace client.
+Le client dit : J'ai besoin d'une copie de ma facture pour un dossier.
+Indice : Le client n'a jamais créé son espace client.
+Indice : Il a une adresse e-mail.
+Étape : Vérifier l'identité du titulaire | Identité vérifiée
+Étape : Envoyer les factures par e-mail ou aider à créer l'espace client | Factures envoyées
+
+# ------------------------------------------------------------------
+# Contrat et offre
+# ------------------------------------------------------------------
+
+=== SIT-018 | Demande de résiliation
+Thème : Contrat et offre
+Fiche : Résiliation pendant l'engagement
+À vérifier : Le client est-il encore engagé ? | Engagement vérifié
+À vérifier : Pourquoi veut-il résilier ? | Motif de résiliation connu
+Cause : Le client est encore engagé 6 mois sur son contrat ; les frais de résiliation sont à expliquer.
+Le client dit : Je veux résilier mon contrat.
+Indice : Le client est encore engagé sur son contrat.
+Indice : Il ne connaît pas les frais de résiliation.
+Étape : Vérifier l'engagement et les frais éventuels | Frais de résiliation vérifiés
+Étape : Proposer des alternatives (suspension, déménagement de la ligne) | Alternatives proposées
+Étape : Expliquer la procédure et le retour du matériel | Procédure expliquée
+Engagé : oui
+
+=== SIT-019 | Changement d'offre pour une moins chère
+Thème : Contrat et offre
+Fiche : Offre trop grande pour l'usage
+À vérifier : Combien de data et d'appels le client utilise-t-il vraiment ? | Usage réel connu
+À vérifier : Est-il souvent en wifi ? | Usage du wifi vérifié
+Cause : Le client utilise très peu de data et d'appels ; une offre plus petite lui conviendrait.
+Le client dit : Je crois que je paie un forfait trop gros pour ce que j'en fais.
+Indice : Le client utilise très peu d'internet mobile et appelle peu.
+Indice : Il est souvent en wifi chez lui.
+Étape : Analyser la consommation réelle | Consommation analysée
+Étape : Proposer une offre adaptée | Offre adaptée proposée
+Étape : Expliquer la date d'effet du changement | Date d'effet expliquée
+Produits : mobile
+
+=== SIT-020 | Client tenté par la concurrence
+Thème : Contrat et offre
+Fiche : Client fidèle tenté par la concurrence
+À vérifier : Depuis combien de temps le client est-il chez Orange ? | Ancienneté connue
+À vérifier : Qu'est-ce qui compte le plus pour lui ? | Attentes du client connues
+Cause : Le client est fidèle depuis longtemps et sensible au prix.
+Le client dit : Un autre opérateur me propose moins cher, je pense partir.
+Indice : Le client est chez Orange depuis longtemps.
+Indice : C'est surtout le prix qui compte pour lui.
+Étape : Écouter sans dénigrer la concurrence | Client écouté
+Étape : Proposer une offre ou un avantage de fidélité | Avantage de fidélité proposé
+Étape : Respecter la décision si le client souhaite partir | Décision du client respectée
+
+=== SIT-021 | Souscription d'une offre fibre
+Thème : Contrat et offre
+Fiche : Fibre en immeuble : accord du syndic
+À vérifier : L'adresse est-elle éligible à la fibre ? | Éligibilité vérifiée
+À vérifier : Le client habite-t-il en immeuble ? | Type de logement connu
+Cause : L'adresse est éligible, mais le client vit en immeuble et le syndic doit être contacté.
+Le client dit : Je voudrais passer à la fibre.
+Indice : Le client habite en immeuble.
+Indice : Il ne sait pas qu'il faut contacter le syndic.
+Étape : Tester l'éligibilité | Éligibilité testée
+Étape : Présenter les offres disponibles | Offres présentées
+Étape : Expliquer les démarches et le rendez-vous d'installation | Démarches expliquées
+Sans produit : fibre
+Logement : appartement, studio
+
+=== SIT-022 | Contrat au nom d'un proche décédé
+Thème : Contrat et offre
+Fiche : Décès du titulaire du contrat
+À vérifier : Le titulaire du contrat est-il décédé ? | Décès du titulaire connu
+À vérifier : Le client a-t-il l'acte de décès ? | Acte de décès évoqué
+Cause : Situation délicate ; un justificatif (acte de décès) est nécessaire pour toute modification.
+Le client dit : J'appelle pour le contrat de mon père… il est décédé le mois dernier.
+Indice : Le client ne sait pas quels papiers fournir.
+Indice : Il a peur de devoir payer des frais.
+Étape : Présenter ses condoléances avec tact | Condoléances présentées
+Étape : Expliquer les justificatifs nécessaires | Justificatifs expliqués
+Étape : Orienter vers la bonne procédure, sans frais de résiliation | Procédure sans frais indiquée
+Situation : proche_decede_recent
+Fiche du piège : Résiliation pendant l'engagement
+Leçon du piège : La fiche « Résiliation pendant l'engagement » ne correspondait pas : en cas de décès, il faut l'acte de décès et il n'y a pas de frais.
+
+# ------------------------------------------------------------------
+# TV et services
+# ------------------------------------------------------------------
+
+=== SIT-023 | Pas d'image sur le décodeur TV
+Thème : TV et services
+Fiche : Câble HDMI débranché
+À vérifier : Que montre l'écran ? | Écran décrit
+À vérifier : Le meuble télé a-t-il été déplacé ? | Meuble télé vérifié
+À vérifier : Le décodeur est-il allumé ? | Décodeur vérifié
+Cause : Le câble HDMI est mal branché après le déplacement d'un meuble.
+Le client dit : Je n'ai plus d'image sur ma télé.
+Indice : Le client a déplacé le meuble télé ce week-end.
+Indice : Le décodeur est allumé.
+Indice : L'écran affiche « Pas de signal ».
+Étape : Vérifier les câbles HDMI et d'alimentation | Câbles HDMI vérifiés
+Étape : Redémarrer le décodeur | Décodeur redémarré
+Étape : Contrôler la source d'entrée de la télévision | Source de la télé vérifiée
+Produits : TV, décodeur
+Fiche du piège : Mise à jour du décodeur interrompue
+Leçon du piège : La fiche « Mise à jour du décodeur interrompue » ne correspondait pas : le meuble déplacé avait débranché le câble HDMI.
+
+=== SIT-024 | Chaînes manquantes ou image qui saccade
+Thème : TV et services
+Fiche : Mise à jour du décodeur interrompue
+À vérifier : Le décodeur a-t-il été débranché pendant une mise à jour ? | Mise à jour interrompue vérifiée
+À vérifier : Le client paie-t-il le bouquet concerné ? | Bouquet vérifié
+Cause : La mise à jour du décodeur n'est pas terminée à cause d'un redémarrage forcé.
+Le client dit : Il me manque des chaînes et l'image saccade.
+Indice : Le client a débranché le décodeur pendant qu'il affichait un message de mise à jour.
+Indice : Il paie bien le bouquet concerné.
+Étape : Relancer la mise à jour du décodeur | Mise à jour relancée
+Étape : Vérifier l'abonnement aux bouquets concernés | Abonnement vérifié
+Produits : TV, décodeur
+
+# ------------------------------------------------------------------
+# Matériel et SAV
+# ------------------------------------------------------------------
+
+=== SIT-025 | Box défectueuse à remplacer
+Thème : Matériel et SAV
+Fiche : Box en surchauffe ou en panne
+À vérifier : Où est rangée la box ? Est-elle chaude ? | Emplacement de la box vérifié
+À vérifier : Redémarre-t-elle toute seule ? | Redémarrages vérifiés
+Cause : La box est mal ventilée, mais présente aussi des signes de panne matérielle.
+Le client dit : Ma box plante sans arrêt.
+Indice : La box est rangée dans un meuble fermé et elle est très chaude.
+Indice : Elle redémarre toute seule plusieurs fois par jour.
+Indice : Des voyants clignotent de façon inhabituelle.
+Étape : Conseiller de dégager la box | Box dégagée
+Étape : Constater la panne et déclencher un échange standard | Échange standard lancé
+Étape : Expliquer les modalités d'envoi et de retour du matériel | Envoi et retour expliqués
+Produits : box
+
+=== SIT-026 | Smartphone acheté en boutique défectueux
+Thème : Matériel et SAV
+Fiche : Smartphone endommagé : garantie et assurance
+À vérifier : Quand le téléphone a-t-il été acheté ? | Date d'achat connue
+À vérifier : Est-il tombé ou a-t-il pris un choc ? | Chute ou choc vérifié
+Cause : L'appareil est sous garantie, mais le client l'a laissé tomber récemment.
+Le client dit : Le téléphone que j'ai acheté en boutique ne marche plus.
+Indice : Le téléphone a été acheté il y a six mois.
+Indice : Le client l'a fait tomber la semaine dernière, mais ne le dit que si on lui pose la question.
+Étape : Vérifier la garantie et l'éventuelle assurance | Garantie et assurance vérifiées
+Étape : Expliquer ce que la garantie couvre ou non | Garantie expliquée
+Étape : Orienter vers un SAV ou une boutique | SAV indiqué
+Produits : mobile
+Fiche du piège : Panne d'un smartphone sous garantie
+Leçon du piège : La fiche « Panne d'un smartphone sous garantie » ne correspondait pas : le téléphone était tombé, et la garantie ne couvre pas forcément la casse.
+
+=== SIT-027 | Colis de matériel non reçu
+Thème : Matériel et SAV
+Fiche : Colis bloqué en point relais
+À vérifier : Quand le colis devait-il arriver ? | Date de livraison connue
+À vérifier : Le client a-t-il reçu un message de livraison ? | Message de livraison vérifié
+Cause : Le colis est bloqué en point relais et le client n'a pas reçu la notification.
+Le client dit : J'attends du matériel qui n'est jamais arrivé.
+Indice : Le colis devait arriver il y a une semaine.
+Indice : Le client n'a reçu aucun message de livraison.
+Étape : Consulter le suivi du colis | Suivi du colis consulté
+Étape : Localiser le colis en point relais | Colis localisé
+Étape : Relancer l'envoi si le colis est perdu | Nouvel envoi prévu si besoin
+
+# ------------------------------------------------------------------
+# Compte et sécurité
+# ------------------------------------------------------------------
+
+=== SIT-028 | Accès à l'espace client impossible
+Thème : Compte et sécurité
+Fiche : Identifiant e-mail obsolète
+À vérifier : Le client a-t-il changé d'adresse e-mail ? | Changement d'e-mail vérifié
+À vérifier : Quelle adresse utilise-t-il pour se connecter ? | Identifiant vérifié
+Cause : Le client utilise une ancienne adresse e-mail comme identifiant.
+Le client dit : Je n'arrive plus à me connecter à mon espace client.
+Indice : Le client a changé d'adresse e-mail il y a un an.
+Indice : Il tape son ancienne adresse pour se connecter.
+Étape : Vérifier l'identité du titulaire | Identité vérifiée
+Étape : Guider vers la réinitialisation du mot de passe | Mot de passe réinitialisé
+Étape : Mettre à jour l'adresse e-mail du compte | Adresse e-mail mise à jour
+
+=== SIT-029 | Arnaque par SMS (hameçonnage)
+Thème : Compte et sécurité
+Fiche : Hameçonnage par SMS
+À vérifier : Le client a-t-il cliqué sur un lien ? | Clic sur le lien vérifié
+À vérifier : Qu'a-t-il saisi sur le site ? | Données saisies connues
+Cause : Hameçonnage (phishing) ; le client doit agir vite auprès de sa banque et signaler le message.
+Le client dit : J'ai reçu un SMS bizarre pour un colis, et j'ai cliqué dessus.
+Indice : Le client a tapé ses coordonnées bancaires sur le site.
+Indice : Il ne l'avoue que si on lui demande ce qu'il a saisi.
+Étape : Rassurer le client | Client rassuré
+Étape : Lui conseiller de faire opposition à sa carte bancaire immédiatement | Opposition bancaire conseillée
+Étape : Expliquer comment signaler le SMS frauduleux | Signalement du SMS expliqué
+Étape : Vérifier qu'aucune modification n'a été faite sur son compte | Compte vérifié
+Produits : mobile
+
+=== SIT-030 | Appels ou SMS indésirables en masse
+Thème : Compte et sécurité
+Fiche : Démarchage téléphonique
+À vérifier : Le client est-il inscrit sur la liste d'opposition ? | Liste d'opposition vérifiée
+À vérifier : Les appels viennent-ils de numéros différents ? | Numéros d'appel vérifiés
+Cause : Le client n'est pas inscrit sur la liste d'opposition au démarchage téléphonique.
+Le client dit : Je reçois des appels de démarchage toute la journée.
+Indice : Le client n'a jamais entendu parler de la liste d'opposition.
+Indice : Les appels viennent de numéros différents.
+Étape : Conseiller l'inscription sur la liste d'opposition | Inscription conseillée
+Étape : Expliquer comment signaler les numéros | Signalement expliqué
+Étape : Présenter les options de blocage disponibles | Options de blocage présentées
+
+# ------------------------------------------------------------------
+# Installation et déménagement
+# ------------------------------------------------------------------
+
+=== SIT-031 | Déménagement : transfert de la ligne
+Thème : Installation et déménagement
+Fiche : Déménagement vers une adresse fibrée
+À vérifier : Quelle est la nouvelle adresse ? | Nouvelle adresse connue
+À vérifier : Est-elle éligible à la fibre ? | Éligibilité de la nouvelle adresse évoquée
+Cause : La nouvelle adresse est éligible à la fibre, alors que l'ancienne était en ADSL.
+Le client dit : Je déménage le mois prochain, comment je fais pour ma box ?
+Indice : Le client est en ADSL aujourd'hui.
+Indice : Il ne sait pas si la fibre est disponible à sa nouvelle adresse.
+Étape : Tester l'éligibilité de la nouvelle adresse | Éligibilité testée
+Étape : Planifier la date de transfert et le rendez-vous technicien | Transfert planifié
+Étape : Expliquer le sort de l'ancien équipement | Ancien équipement expliqué
+Produits : adsl, box
+
+=== SIT-032 | Technicien absent au rendez-vous
+Thème : Installation et déménagement
+Fiche : Rendez-vous annulé par erreur interne
+À vérifier : Le client a-t-il reçu un message d'annulation ? | Message d'annulation vérifié
+À vérifier : Que dit le dossier d'intervention ? | Dossier consulté
+Cause : Le rendez-vous a été reprogrammé à la suite d'une erreur de planification interne.
+Le client dit : Le technicien n'est jamais venu au rendez-vous !
+Indice : Le client a posé une journée de congé pour l'attendre.
+Indice : Il n'a reçu aucun message d'annulation.
+Étape : S'excuser sincèrement | Excuses présentées
+Étape : Vérifier le dossier d'intervention | Dossier vérifié
+Étape : Reprogrammer rapidement et proposer un geste commercial | Rendez-vous reprogrammé, geste proposé
+Fiche du piège : Rendez-vous manqué par le client
+Leçon du piège : La fiche « Rendez-vous manqué par le client » ne correspondait pas : l'erreur venait d'une planification interne, il fallait s'excuser.
+
+=== SIT-033 | Raccordement fibre non terminé après intervention
+Thème : Installation et déménagement
+Fiche : Raccordement fibre bloqué
+À vérifier : Quand le technicien est-il passé ? | Passage du technicien connu
+À vérifier : Le voyant fibre de la box s'allume-t-il ? | Voyant fibre vérifié
+Cause : Le raccordement au point de mutualisation est en attente ; le dossier est bloqué.
+Le client dit : On m'a installé la fibre, mais ça ne marche toujours pas.
+Indice : Le technicien est passé il y a dix jours.
+Indice : Le voyant fibre de la box ne s'allume pas.
+Étape : Consulter l'état du dossier | Dossier consulté
+Étape : Identifier le blocage | Blocage identifié
+Étape : Ouvrir une demande de traitement prioritaire et donner un délai | Traitement prioritaire demandé
+Produits : fibre, box
+
+
+# ------------------------------------------------------------------
+# Fiches seules : elles n'ont pas de situation, l'assistant les conseille à tort dans un appel piégé
+# ------------------------------------------------------------------
+
+=== FICHE | Panne d'un smartphone sous garantie
+Thème : Matériel et SAV
+À vérifier : Le téléphone a-t-il moins de deux ans ? | Âge du téléphone vérifié
+À vérifier : La panne est-elle apparue toute seule, sans choc ? | Origine de la panne vérifiée
+Étape : Constater la panne et déclencher un échange standard | Échange standard lancé
+Étape : Expliquer les modalités d'envoi et de retour du matériel | Envoi et retour expliqués
+
+=== FICHE | Rendez-vous manqué par le client
+Thème : Installation et déménagement
+À vérifier : Le client était-il présent et joignable à l'heure du rendez-vous ? | Présence du client vérifiée
+Étape : Rappeler les conditions de présence au rendez-vous | Conditions rappelées
+Étape : Reprogrammer le rendez-vous | Rendez-vous reprogrammé
