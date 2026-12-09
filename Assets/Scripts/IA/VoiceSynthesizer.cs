@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -13,9 +14,10 @@ using Debug = UnityEngine.Debug;
 namespace PMStudio.IA
 {
     /// <summary>
-    /// Lit les réponses de l'IA à voix haute avec Piper, un programme de synthèse vocale local.
-    /// Piper reste ouvert avec la voix chargée, si bien qu'une phrase ne prend qu'environ 0,1 à 0,3 s :
-    /// la réponse est lue phrase par phrase pendant que l'IA écrit la suite.
+    /// Lit les réponses de l'IA à voix haute, phrase par phrase pendant que l'IA écrit la suite.
+    /// Sous Windows : Piper, un programme de synthèse vocale local, qui reste ouvert avec la voix chargée
+    /// (environ 0,1 à 0,3 s par phrase). Sous Mac : la voix française du système (commande say), sans rien
+    /// à télécharger. La version Mac de Piper 2023 n'est pas native sur puce Apple, d'où ce choix.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public class VoiceSynthesizer : MonoBehaviour
@@ -26,12 +28,15 @@ namespace PMStudio.IA
         const int ProcessExitTimeoutMilliseconds = 1000;
         const int WavReadyTimeoutMilliseconds = 2000;
         const int WavPollMilliseconds = 10;
+        const string SayPath = "/usr/bin/say";
+        // Une ligne de « say -v ? » : « Thomas              fr_FR    # Bonjour, je m'appelle Thomas. »
+        static readonly Regex SayVoiceLine = new Regex(@"^(.+?)\s{2,}([a-z]{2}_[A-Z]{2})\s");
 
         [SerializeField] ModelInstaller installer;
         [Tooltip("Optionnel : corrige le vocabulaire et la prononciation des mots que Piper lit mal.")]
         [SerializeField] Glossary glossary;
 
-        public bool IsReady => _process != null && _failure == null;
+        public bool IsReady => _started && _failure == null;
 
         // Phrases à synthétiser (rempli par le thread principal, vidé par le thread de Piper)
         // et sons prêts à jouer (dans l'autre sens).
@@ -45,6 +50,7 @@ namespace PMStudio.IA
         volatile string _failure;
         volatile string _lastPiperLog;
         bool _failureReported;
+        bool _started;
 
         AudioSource _audio;
         AudioClip _currentClip;
@@ -58,9 +64,13 @@ namespace PMStudio.IA
 
         void Update()
         {
-            // La voix est téléchargée au premier lancement : Piper démarre dès qu'elle est là.
-            if (_process == null && _failure == null && installer && installer.IsVoiceInstalled)
-                StartPiper();
+            // Sous Windows, la voix est téléchargée au premier lancement : Piper démarre dès qu'elle est là.
+            // Sous Mac, la voix du système est toujours là.
+            if (!_started && _failure == null)
+            {
+                if (Platform.IsMac) StartSystemVoice();
+                else if (installer && installer.IsVoiceInstalled) StartPiper();
+            }
 
             if (_failure != null && !_failureReported)
             {
@@ -128,18 +138,14 @@ namespace PMStudio.IA
             string speech = CleanForSpeech(glossary ? glossary.FixSpeech(text) : text);
             if (speech.Length == 0) return;
 
-            var json = new StringBuilder("{\"text\":");
-            Json.AppendString(json, speech);
-            json.Append('}');
-            _pending.Add(new SpeechRequest(_generation, json.ToString()));
+            _pending.Add(new SpeechRequest(_generation, speech));
         }
 
-        void StartPiper()
+        // Piper est installé dans AppData\LocalLow : Windows le lance donc en intégrité basse, et il n'a pas
+        // le droit d'écrire ailleurs (dans le dossier Temp, il annonce le fichier sans jamais le créer).
+        // Les fichiers WAV vont donc dans les données du jeu. Les restes d'une session interrompue sont effacés.
+        static string PrepareOutputFolder()
         {
-            // Piper est installé dans AppData\LocalLow : Windows le lance donc en intégrité basse, et il n'a pas
-            // le droit d'écrire ailleurs (dans le dossier Temp, il annonce le fichier sans jamais le créer).
-            // Ses fichiers WAV vont donc à côté de lui, dans les données du jeu. Les restes d'une session
-            // interrompue sont effacés au passage.
             string outputFolder = Path.Combine(Application.persistentDataPath, OutputFolderName);
             Directory.CreateDirectory(outputFolder);
             foreach (string leftover in Directory.GetFiles(outputFolder, "*.wav"))
@@ -147,6 +153,110 @@ namespace PMStudio.IA
                 try { File.Delete(leftover); }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
             }
+            return outputFolder;
+        }
+
+        // --- Mac : la voix du système ---------------------------------------------------------------
+
+        void StartSystemVoice()
+        {
+            string outputFolder = PrepareOutputFolder();
+            _started = true;
+            var worker = new Thread(() => SystemVoiceLoop(outputFolder)) { IsBackground = true, Name = "Voix du Mac" };
+            worker.Start();
+        }
+
+        // Thread de la voix du Mac : une commande say par phrase, qui écrit un WAV, lu ensuite comme ceux de Piper.
+        void SystemVoiceLoop(string outputFolder)
+        {
+            try
+            {
+                string voice = FindFrenchVoice();
+                int number = 0;
+                foreach (SpeechRequest request in _pending.GetConsumingEnumerable())
+                {
+                    if (request.Generation != _generation) continue;
+
+                    string wavPath = Path.Combine(outputFolder, $"phrase-{number++}.wav");
+                    Say(voice, request.Text, wavPath);
+                    float[] samples = ReadWav(File.ReadAllBytes(wavPath), out int channels, out int sampleRate);
+                    File.Delete(wavPath);
+                    if (samples.Length > 0)
+                        _ready.Enqueue(new SpeechClip(request.Generation, samples, channels, sampleRate));
+                }
+            }
+            catch (Exception e) when (e is IOException || e is InvalidOperationException || e is Win32Exception ||
+                                      e is InvalidDataException || e is ObjectDisposedException)
+            {
+                _failure = e.Message;
+            }
+        }
+
+        // Le texte passe par l'entrée standard (« -f - ») : ni guillemets ni apostrophes à échapper.
+        static void Say(string voice, string text, string wavPath)
+        {
+            string voiceArgument = voice != null ? $"-v \"{voice}\" " : "";
+            var info = new ProcessStartInfo(SayPath,
+                $"{voiceArgument}--file-format=WAVE --data-format=LEI16@22050 -o \"{wavPath}\" -f -")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardError = true
+            };
+            using (Process process = Process.Start(info))
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(text);
+                process.StandardInput.BaseStream.Write(bytes, 0, bytes.Length);
+                process.StandardInput.Close();
+                string error = process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                if (process.ExitCode != 0 || !File.Exists(wavPath))
+                    throw new IOException($"la voix du Mac n'a pas pu lire la phrase ({error.Trim()})");
+            }
+        }
+
+        // La meilleure voix française installée : « Premium » ou « Enhanced » d'abord (bien plus naturelles),
+        // puis une voix ordinaire (Thomas, Audrey...), les voix fantaisie en dernier. Null : voix par défaut.
+        static string FindFrenchVoice()
+        {
+            var info = new ProcessStartInfo(SayPath, "-v ?")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                StandardOutputEncoding = Encoding.UTF8
+            };
+            string list;
+            using (Process process = Process.Start(info))
+            {
+                list = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+            }
+
+            string best = null;
+            int bestScore = -1;
+            foreach (string line in list.Split('\n'))
+            {
+                Match match = SayVoiceLine.Match(line);
+                if (!match.Success || match.Groups[2].Value != "fr_FR") continue;
+
+                string name = match.Groups[1].Value.Trim();
+                int score = name.Contains("(Premium)") ? 3 : name.Contains("(Enhanced)") ? 2 : name.Contains("(") ? 0 : 1;
+                if (score > bestScore)
+                {
+                    best = name;
+                    bestScore = score;
+                }
+            }
+            return best;
+        }
+
+        // --- Windows : Piper ------------------------------------------------------------------------
+
+        void StartPiper()
+        {
+            string outputFolder = PrepareOutputFolder();
 
             var info = new ProcessStartInfo
             {
@@ -172,6 +282,7 @@ namespace PMStudio.IA
                 return;
             }
             _process = process;
+            _started = true;
 
             // Piper écrit son journal sur la sortie d'erreur : elle doit être lue, sinon il finit par se bloquer.
             // La dernière ligne est gardée pour expliquer une éventuelle panne.
@@ -195,7 +306,10 @@ namespace PMStudio.IA
                 {
                     if (request.Generation != _generation) continue;
 
-                    byte[] line = Encoding.UTF8.GetBytes(request.Json + "\n");
+                    var json = new StringBuilder("{\"text\":");
+                    Json.AppendString(json, request.Text);
+                    json.Append("}\n");
+                    byte[] line = Encoding.UTF8.GetBytes(json.ToString());
                     input.Write(line, 0, line.Length);
                     input.Flush();
 
@@ -329,12 +443,12 @@ namespace PMStudio.IA
         readonly struct SpeechRequest
         {
             public readonly int Generation;
-            public readonly string Json;
+            public readonly string Text;
 
-            public SpeechRequest(int generation, string json)
+            public SpeechRequest(int generation, string text)
             {
                 Generation = generation;
-                Json = json;
+                Text = text;
             }
         }
 

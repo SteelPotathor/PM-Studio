@@ -24,6 +24,9 @@ namespace PMStudio.Jeu
         [SerializeField] ChatWindow chat;
         [SerializeField] CustomerProfiles profiles;
         [SerializeField] OperatorCoach coach;
+        [Tooltip("Le serveur d'IA : l'écran d'accueil s'en sert pour changer de modèle.")]
+        [SerializeField] LlamaServer server;
+        [SerializeField] ModelInstaller installer;
         [SerializeField] AssistantPanel assistant;
         [SerializeField] SheetLibrary sheets;
         [SerializeField] DecisionApp decisions;

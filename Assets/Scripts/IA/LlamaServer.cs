@@ -14,6 +14,7 @@ namespace PMStudio.IA
     {
         const string CudaBackend = "CUDA";
         const string VulkanBackend = "Vulkan";
+        const string MetalBackend = "Metal";
         const float LoadTimeoutSeconds = 120f;
         const float HealthPollIntervalSeconds = 0.5f;
         const int HealthRequestTimeoutSeconds = 2;
@@ -24,7 +25,8 @@ namespace PMStudio.IA
         [SerializeField] ModelInstaller installer;
 
         [Header("Backends")]
-        [Tooltip("Build Vulkan livrée avec le jeu (relative à StreamingAssets), utilisée sur toutes les cartes.")]
+        [Tooltip("Windows : build Vulkan livrée avec le jeu (relative à StreamingAssets), utilisée sur toutes les cartes. " +
+                 "Sous Mac, le serveur est téléchargé au premier lancement (voir ModelInstaller).")]
         [FormerlySerializedAs("serverExe")]
         [SerializeField] string vulkanServerExe = "llama/llama-server.exe";
         [Tooltip("Décocher pour forcer Vulkan, par exemple pour comparer les vitesses sur une carte NVIDIA.")]
@@ -60,11 +62,39 @@ namespace PMStudio.IA
         public bool SupportsAudio { get; private set; }
         public string ChatCompletionsUrl => BaseUrl + "/v1/chat/completions";
 
+        /// <summary>Ce qu'il faut afficher au joueur : la progression d'un téléchargement, sinon l'état du serveur.</summary>
+        public string DisplayStatus => installer && installer.IsBusy ? installer.Status : Status;
+
         string BaseUrl => $"http://127.0.0.1:{port}";
 
         Process _process;
+        Coroutine _boot;
 
-        void Start() => StartCoroutine(Boot());
+        void Start() => StartBoot();
+
+        void StartBoot() => _boot = StartCoroutine(BootThenForget());
+
+        IEnumerator BootThenForget()
+        {
+            yield return Boot();
+            _boot = null;
+        }
+
+        /// <summary>
+        /// Change de modèle (écran d'accueil) : arrête le serveur ou le téléchargement en cours, puis relance tout
+        /// avec le nouveau modèle, téléchargé s'il manque. Un téléchargement abandonné reprendra où il s'est arrêté.
+        /// </summary>
+        public void SwitchModel(int index)
+        {
+            if (installer == null || (index == installer.SelectedIndex && !HasFailed)) return;
+
+            if (_boot != null) StopCoroutine(_boot);
+            _boot = null;
+            installer.Cancel();
+            StopServer();
+            installer.Select(index);
+            StartBoot();
+        }
 
         // Le processus garde la VRAM tant qu'il tourne : il doit mourir avec le jeu et à la sortie du Play Mode.
         void OnApplicationQuit() => StopServer();
@@ -74,7 +104,7 @@ namespace PMStudio.IA
         public bool TryRetry()
         {
             if (!HasFailed) return false;
-            StartCoroutine(Boot());
+            StartBoot();
             return true;
         }
 
@@ -83,7 +113,7 @@ namespace PMStudio.IA
             HasFailed = false;
             Backend = null;
             SupportsAudio = false;
-            bool useCuda = allowCuda && IsNvidiaDriverInstalled();
+            bool useCuda = !Platform.IsMac && allowCuda && IsNvidiaDriverInstalled();
 
             if (installer == null)
             {
@@ -103,7 +133,17 @@ namespace PMStudio.IA
 
             string error = null;
 
-            if (useCuda && installer.IsCudaInstalled)
+            if (Platform.IsMac)
+            {
+                // Sous Mac, une seule build : Metal sur puce Apple (le processeur sur les anciens Mac Intel).
+                yield return TryStartBackend(MetalBackend, installer.MacServerExe, "", result => error = result);
+                if (error != null)
+                {
+                    Fail(error);
+                    yield break;
+                }
+            }
+            else if (useCuda && installer.IsCudaInstalled)
             {
                 // --device CUDA0 fait quitter le serveur quand CUDA est inutilisable (carte trop ancienne,
                 // pilote trop vieux) au lieu de le laisser basculer en silence sur le processeur.
@@ -111,7 +151,7 @@ namespace PMStudio.IA
                 if (error != null) Debug.LogWarning($"[IA] CUDA indisponible ({error}), passage à Vulkan.");
             }
 
-            if (Backend == null)
+            if (Backend == null && !Platform.IsMac)
             {
                 string vulkanExe = Path.Combine(Application.streamingAssetsPath, vulkanServerExe);
                 yield return TryStartBackend(VulkanBackend, vulkanExe, "", result => error = result);
@@ -207,7 +247,7 @@ namespace PMStudio.IA
         string LaunchProcess(string backend, string exe, string extraArgs)
         {
             string model = installer.ModelPath;
-            if (!File.Exists(exe)) return $"llama-server ({backend}) introuvable : {exe}";
+            if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) return $"llama-server ({backend}) introuvable : {exe}";
 
             string logFile = Path.Combine(Application.persistentDataPath, $"llama-server-{backend.ToLowerInvariant()}.log");
 

@@ -327,7 +327,7 @@ PlayerSettings:
   enableCrashReportAPI: 0
   cameraUsageDescription: 
   locationUsageDescription: 
-  microphoneUsageDescription: 
+  microphoneUsageDescription: PM Studio utilise le micro pour que vous puissiez parler au client.
   bluetoothUsageDescription: 
   macOSTargetOSVersion: 
   switchNMETAOverride: 

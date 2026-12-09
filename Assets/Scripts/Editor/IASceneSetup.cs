@@ -110,6 +110,8 @@ public static class IASceneSetup
         SetReference(session, "chat", window);
         SetReference(session, "profiles", profiles);
         SetReference(session, "coach", coach);
+        SetReference(session, "server", server);
+        SetReference(session, "installer", installer);
         SetReference(session, "assistant", assistant);
         SetReference(session, "sheets", sheets);
         SetReference(session, "decisions", decisions);
